@@ -45,7 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Food details drafts — actual Postg
   await prisma.user.deleteMany({where:{id:{in:users}}});
   if(folder)await rm(folder,{recursive:true,force:true});
  });
- const post=(userId:string,body:unknown)=>request(app).post('/api/donations/drafts').set('Authorization',auth.get(userId)!).send(body);
+ const post=(userId:string,body:object)=>request(app).post('/api/donations/drafts').set('Authorization',auth.get(userId)!).send(body);
  it('rejects missing name, bad category, zero/negative quantity and missing unit',async()=>{
   for(const bad of [{foodName:''},{foodCategory:'UNKNOWN'},{quantity:0},{quantity:-5},{unit:null}]){
    const res=await post(donorA,{...food,...bad});
