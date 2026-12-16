@@ -1,0 +1,335 @@
+# Bakhsh — Architecture, Technology Stack and Project Structure
+
+**Status:** Central architecture reference for the existing Bakhsh repository and future design reviews  
+**Reviewed:** 2026-12-16  
+**Repository:** `MahreenAbbas923/Bakhsh`  
+**Implementation snapshot:** Phase 4 completed; Phase 5 data models and business workflows **not implemented**  
+**Existing architecture foundation:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+> **Reading rule:** Before making a feature, schema, API, dependency or deployment change, consult this document, the current Prisma schema, and the related API/database documentation. A design proposal in this document is not automatically an implemented capability or approval to alter the architecture.
+
+## 1. Product identity and bounded scope
+
+**Bakhsh — From Surplus to Sustenance** is a food redistribution platform intended to connect four canonical account roles:
+
+- **DONOR:** Individuals, households, or businesses/organizations that list available surplus food.
+- **NGO:** Recipient organizations that may receive allocated food.
+- **VOLUNTEER:** Participants responsible for permitted collection and delivery tasks.
+- **ADMIN:** Controlled administrative account for verification review and other explicitly authorized operations.
+
+**Product direction (not yet delivered):** Donation listing, recipient matching, allocation of quantities, volunteer collection/delivery, food safety and traceability, and potentially in-app notifications. These are **Phase 5+ objectives**, not current working endpoints.
+
+**Currently working (Phase 4):** Public registration for DONOR/NGO/VOLUNTEER, organization or individual donor registration, JWT login/logout, current-user lookup, password recovery in development, role and ownership checks, editable profiles, administrator verification decisions, submission history and secure local verification-document access. Administrator creation uses a one-time CLI bootstrap, **not** a public registration role.
+
+Do not rename the established database (local example `Bakhsh_dev`), tables, API paths, configuration keys, or migration history merely for naming uniformity. The repository, user-facing pages, API token issuer, and npm workspaces already use **Bakhsh**. Older task briefs sometimes say “RizqRescue”; this is not a project alias to propagate into new code or docs.
+
+## 2. Architecture style and decision record
+
+**Established style:** A **single backend modular monolith**, separated into four strict logical layers, serving a React single-page application over REST/JSON. No microservices, event bus, queues, distributed cache, or external authentication service are part of the current design.
+
+| Layer | Actual location | Responsibility | Must not do |
+|---|---|---|---|
+| Presentation | `backend/src/presentation/` | Express routes, input validation, middleware, controllers, HTTP request/response envelopes | Query Prisma, implement matching/allocation/business policy in routes/controllers |
+| Application | `backend/src/application/` | Use cases, DTOs, interfaces and orchestration | Import Express/presentation or a concrete Prisma client |
+| Domain | `backend/src/domain/` | Role enum, domain errors, standalone rules, authorization/ownership policy, repository contracts | Import Express, Prisma, infrastructure or frontend |
+| Infrastructure | `backend/src/infrastructure/` | Prisma implementation, PostgreSQL adapters, JWT issuer, local-file/reset-link adapters, infrastructure logging | Leak DB/storage details to domain or controllers |
+
+**Dependency flow (conceptual):**
+
+```text
+HTTP client
+  → presentation (route → validation/auth → controller)
+  → application (use case / DTO / interfaces)
+  → domain (policies + repository abstractions)
+  ← infrastructure (implements repository and service interfaces)
+  → PostgreSQL / protected local filesystem
+```
+
+**Composition root:** `backend/src/server.ts` creates Prisma-backed repositories, application use cases, token/storage adapters, and mounts the router through `backend/src/app.ts`. `app.ts` configures Express, CORS, Helmet, JSON parsing, access logs, 404 and centralized error handling. Dependency injection is performed by construction, not by a new IoC framework.
+
+**Enforced rules for all new work:**
+
+1. Keep domain independent of Express, Prisma, and infrastructure.
+2. Keep application dependent on domain contracts and application interfaces, not concrete database/storage classes.
+3. Controllers orchestrate only request extraction, DTO validation, invoking use cases, and returning HTTP results. No database queries in controllers.
+4. Middleware enforces authentication/roles; use cases/domain enforce record ownership, state transitions, and invariants.
+5. Infrastructure is the only place for PostgreSQL queries, transactions, locking, and filesystem operations.
+6. Frontend never directly accesses PostgreSQL, imports backend internals, or accepts client-provided role/owner IDs as authority.
+7. New business modules follow the same layers and use the existing composition root, session middleware, error handler, and API client.
+8. Prevent circular imports; preserve the current modular monolith unless an architectural change is explicitly reviewed and approved.
+
+**Current implementation check:** Backend controllers, routes, use cases, and domain files follow these boundaries in the inspected Phase 4 code. A direct static dependency-cycle audit is still a useful additional CI enhancement, not a claim of a proven cycle-free package graph.
+
+## 3. Confirmed technology stack
+
+Versions below reflect the inspected `package.json` declarations (ranges may resolve to newer compatible installed versions). Presence as a dependency does **not** establish an implemented feature.
+
+| Area | In repository | Current use/status |
+|---|---|---|
+| Web UI | React 19, React DOM, TypeScript | Implemented |
+| Frontend tooling | Vite 6, `@vitejs/plugin-react`, Tailwind CSS 4 / Vite plugin | Installed; UI uses project styles and feature CSS |
+| Client navigation | React Router 7 | Public, authenticated, role-restricted routes |
+| Server | Node.js, Express 5, TypeScript, `tsx` | REST API implemented |
+| Database | Local PostgreSQL; Prisma ORM and `@prisma/client` 6.16.2 | User/organization/auth/verification models and migrations |
+| Auth/security | bcrypt 6, `jsonwebtoken`, Helmet, CORS, `express-rate-limit` | Password hashing, HS256 JWT, auth middleware, rate limiting |
+| Validation | Zod 4 | Server DTOs and environment validation; frontend validation also exists |
+| Files | Multer 2; Node filesystem | Private verification-document upload and download |
+| Logging | Morgan; console for server lifecycle | HTTP access logging (skipped in test), limited app logging |
+| HTTP/UI testing | Vitest, React Testing Library, Supertest | Unit/component and API integration suites |
+| Browser testing | Playwright | Landing and Phase 4 multi-role workflows |
+| Code quality | ESLint, Prettier, Git/GitHub Actions | Checks configured; CI runs tests, typecheck, lint, builds and Playwright |
+| Maps/QR/charts | Leaflet, React Leaflet, `qrcode`, `html5-qrcode`, Recharts | **Installed dependencies only**; no completed matching, tracking, map, QR, or analytics workflow |
+| Optional domain helpers | `domain/services/distance.ts`, `donationRules.ts` | Basic pure utility functions only; no Phase 5 persistence/routes |
+
+**Do not switch to Next.js, Python/Django, another ORM, a separate authentication service, or microservices without approval.**
+
+## 4. Actual repository structure (selected source tree)
+
+This reflects checked-in files and directories. Trees below show the major modules, not every test or source file. **Do not create empty template folders simply to match a proposed structure.**
+
+```text
+Bakhsh/
+├── .github/workflows/ci.yml
+├── .gitignore
+├── package.json                  # npm workspaces: frontend, backend
+├── playwright.config.ts
+├── e2e/
+│   ├── home.spec.ts
+│   └── phase4.spec.ts
+├── frontend/
+│   ├── .env.example
+│   ├── package.json
+│   ├── vite.config.ts
+│   ├── tests/setup.ts
+│   └── src/
+│       ├── app/
+│       │   ├── App.tsx
+│       │   ├── router.tsx
+│       │   ├── ProtectedRoute.tsx
+│       │   ├── RoleProtectedRoute.tsx
+│       │   └── layouts/SiteLayout.tsx
+│       ├── context/AuthContext.tsx
+│       ├── features/
+│       │   ├── authentication/   # register, login, reset, account, workspace
+│       │   ├── home/             # landing and 404
+│       │   ├── profiles/         # donor, NGO, volunteer, admin profile pages
+│       │   └── verification/     # submission, status and admin review screens
+│       ├── services/api/
+│       │   ├── client.ts        # centralized fetch, Bearer token, errors
+│       │   ├── auth.ts
+│       │   ├── registration.ts
+│       │   ├── profiles.ts
+│       │   ├── verification.ts
+│       │   └── health.ts
+│       ├── styles/globals.css
+│       └── main.tsx
+├── backend/
+│   ├── .env.example
+│   ├── package.json
+│   ├── scripts/bootstrap-admin.ts
+│   ├── prisma/
+│   │   ├── schema.prisma
+│   │   ├── seed.ts
+│   │   └── migrations/         # five sequential Phase 1–4 migrations
+│   ├── src/
+│   │   ├── presentation/
+│   │   │   ├── routes/api.ts
+│   │   │   ├── controllers/
+│   │   │   ├── validators/
+│   │   │   └── middleware/      # auth, errorHandler
+│   │   ├── application/
+│   │   │   ├── use-cases/       # registration, sessions, profiles, verification
+│   │   │   ├── dto/
+│   │   │   └── interfaces/
+│   │   ├── domain/
+│   │   │   ├── enums/role.ts
+│   │   │   ├── errors/
+│   │   │   ├── repositories/
+│   │   │   └── services/        # authorization, donationRules, distance
+│   │   ├── infrastructure/
+│   │   │   ├── auth/            # JWT, dev reset sink, admin bootstrap service
+│   │   │   ├── database/prisma/
+│   │   │   ├── database/repositories/
+│   │   │   └── files/LocalVerificationStorage.ts
+│   │   ├── config/env.ts
+│   │   ├── app.ts
+│   │   └── server.ts
+│   └── tests/
+│       ├── integration/
+│       └── unit/
+├── docs/
+│   ├── architecture/
+│   │   ├── ARCHITECTURE.md
+│   │   └── BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md
+│   ├── database/DATABASE_DESIGN.md
+│   ├── api/API_GUIDELINES.md
+│   └── setup/                   # registration, authentication, authorization,
+│                                # profiles/verification, development, acceptance
+├── scripts/check-environment.ps1
+└── README.md
+```
+
+**Not currently present:** `frontend/src/features/donations`, `matching`, `allocations`, `rescue`, or separate `donor`/`ngo`/`volunteer`/`administrator` feature directories; `frontend/src/components`, `hooks`, `schemas`, `types`, `utils`, `constants`; `backend/src/shared`; any Phase 5 Prisma model. Existing role-specific pages are intentionally grouped in `features/profiles`. Such directories may be created **when used** in a future task, without moving working Phase 4 components.
+
+## 5. Phase 4 integration: identity, security, API and UI
+
+### Canonical roles and identity
+
+- Use `DONOR`, `NGO`, `VOLUNTEER`, `ADMIN` exactly; the backend TypeScript union is `backend/src/domain/enums/role.ts` and the persisted Prisma enum is `RoleName`.
+- `User` owns the login email/password hash and references `Role`; it optionally owns `Organization` records or a `VolunteerProfile`.
+- Registration accepts DONOR/NGO/VOLUNTEER only. Individual donors require no organization. NGO registration requires an organization. Organization-type donor registration creates an associated donor organization.
+- ADMIN is created only by the controlled first-administrator CLI bootstrap, not through an HTTP endpoint.
+
+### Authentication and sessions
+
+- Passwords use **bcrypt** (cost 12); never store plaintext passwords or confirmation.
+- Login issues **HS256 JWT** with `sub` (user ID), `role` and `jti` (session ID), issuer `bakhsh-api`, audience `bakhsh-web`.
+- `JWT_SECRET` is configured **once** in the backend; `JWT_EXPIRES_IN` defaults to **1h**. The issuer and verifier are in `infrastructure/auth/JwtTokenIssuer.ts`.
+- Auth middleware validates JWT signature/expiry, session validity/revocation, active database user, and signed role consistency with the database. The trusted user context is attached to the Express request.
+- Logout revokes the server session. React `AuthContext` clears tab-scoped `sessionStorage` (key `bakhsh-session`); it also handles 401 and expiry. Frontend route guards are UX only.
+- Password recovery generates a cryptographically random token, stores only its SHA-256 hash, expires after **15 minutes**, consumes it once and revokes existing sessions on success. Development link handoff is the private gitignored `backend/.local/password-reset-link.json`. Production email delivery is intentionally **not configured**.
+
+### Authorization and ownership
+
+- Protected API routes use existing `requireAuth` and `requireRole` middleware from `presentation/middleware/auth.ts`.
+- Domain/application policies protect donor identity, NGO organization ownership, volunteer self-profile, and admin-only verification decisions.
+- ADMIN does not automatically bypass another user's profile ownership. No role, password hash, account status, reviewer ID, or ownership identifier is editable through ordinary profile APIs.
+- Owner/ADMIN may download verification documents only after authenticated authorization; documents are never mounted as public static assets.
+- Verification statuses stored in Prisma: `PENDING`, `NEEDS_INFO`, `APPROVED`, `REJECTED`. `NOT_SUBMITTED` is a UI/API absence state, not a Prisma enum.
+- Verification decision and audit record are written transactionally. Submission and resubmission history are separate records.
+
+### API conventions (existing, not redesigned)
+
+- Local API prefix: `http://localhost:5000/api`; frontend default: `http://localhost:5173`.
+- Standard success body: `{ "data": ... }` (except 204 responses); errors: `{ "error": { "code": "...", "message": "..." } }`, optionally validation details.
+- Public: `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`.
+- Authenticated: `GET /auth/me`, `POST /auth/logout`, `GET/PATCH /profiles/me`.
+- Role/owner specific: `GET/PATCH /donors/:id`, `/ngos/:id`, `/volunteers/:id`; `GET/POST /verifications/me`; `POST /verifications/me/documents`; authorized `GET /verifications/:id/documents/:documentId`.
+- Admin only: `GET /admin/verifications`, `GET /admin/verifications/:id`, `POST /admin/verifications/:id/decision`.
+- Read full contracts, payloads and error statuses in [API guidelines](../api/API_GUIDELINES.md). **Do not add Phase 5 API paths until a relevant feature is approved and implemented.**
+
+### Existing frontend reuse
+
+`AuthContext` is the single frontend auth state; `ProtectedRoute` and `RoleProtectedRoute` handle navigation; `services/api/client.ts` sets consistent Authorization headers, error handling, and JSON/multipart API requests. New feature code must call feature API services rather than invoking `fetch` in reusable presentation components.
+
+## 6. Current database models: implemented vs proposed
+
+**The only models currently declared in `backend/prisma/schema.prisma`:**
+
+| Prisma model | Persisted table | Current role |
+|---|---|---|
+| `Role` | `roles` | Canonical account role catalog |
+| `User` | `users` | Account identity, credential hash, contact, active status |
+| `Organization` | `organizations` | Donor/NGO organization owned by User |
+| `VolunteerProfile` | `volunteer_profiles` | One-to-one optional User relation |
+| `Verification` | `verifications` | User **or** organization verification subject and review status |
+| `VerificationAudit` | `verification_audit` | Reviewer decision history |
+| `VerificationSubmissionEvent` | `verification_submission_events` | Submission/resubmission history |
+| `VerificationDocument` | `verification_documents` | Private-file metadata |
+| `AuthSession` | `auth_sessions` | Signed token session expiry and revocation |
+| `PasswordResetToken` | `password_reset_tokens` | Hashed single-use recovery tokens |
+
+There are **no** `Donation`, `FoodSafetyPassport`, `Allocation`, `RescueMission`, or `Notification` Prisma models, migrations, or REST routes yet. Do not assume an ORM relation or table exists solely because it appears in a product plan.
+
+**Key existing relationships:** `User → Role` many-to-one; `User → Organization` one-to-many by owner; `User → VolunteerProfile` zero-or-one; `Verification → User OR Organization` exactly one subject enforced in initial SQL migration; `Verification → VerificationAudit`, `VerificationSubmissionEvent`, `VerificationDocument` one-to-many; `User → AuthSession/PasswordResetToken` one-to-many. Retain the existing UUID IDs, uniqueness, foreign keys, index choices and deletion semantics. See [database design](../database/DATABASE_DESIGN.md) and migrations for authoritative definitions.
+
+## 7. Phase 5 conceptual model boundaries — **NOT implemented**
+
+Keep these responsibilities separate when proposing future schema changes:
+
+| Proposed concept | Distinct responsibility | Candidate relationship to consider (not yet approved) |
+|---|---|---|
+| **Donation** | Original surplus-food listing, food quantity, source, pickup location/window, availability/expiry | Created by a donor `User`, possibly on behalf of that user's donor `Organization`; one listing may later have several allocations |
+| **FoodSafetyPassport** | Food-specific handling, storage, preparation, safe-use and traceability details | Linked to a `Donation` and possibly to separate batches; exact multiplicity **undecided** |
+| **Allocation** | Quantity reserved/assigned from a particular donation to a recipient | References a `Donation` and an NGO `Organization`; one donation may have multiple allocations |
+| **RescueMission** | Operational pickup, volunteer assignment, handover, transport and delivery proof | Links delivery activity to one or more allocations and an assigned `VOLUNTEER` `User`; **one-to-one vs consolidated missions undecided** |
+| **Notification** | Potential in-app record of alerts to a user about allocation, pickup, delivery or verification | **Not implemented;** evaluate whether it is necessary without email/SMS/third-party notification services |
+
+Illustrative **concept map, not a database ERD**:
+
+```text
+User (DONOR) ── creates ──> Donation ── describes food via ──> FoodSafetyPassport
+                               │
+                               └── has reserved quantities ──> Allocation ──> NGO Organization
+                                                                  │
+                                                        delivery/collection work
+                                                                  │
+                                                              RescueMission
+                                                                  │
+                                                         VOLUNTEER User
+
+User (all roles) ── already has ──> profiles / verification / auth sessions
+Notification ── OPTIONAL FUTURE CONCEPT, NOT IMPLEMENTED
+```
+
+**Separation is mandatory:** No large combined Donation/Allocation/Mission/Passport table. A donation represents listed food; an allocation reserves part of it; a rescue mission records operations; the passport records food details and traceability. A donor may own several listings; each listing may require multiple partial allocations. **These are intended business distinctions, not an approval for any particular set of database foreign keys.**
+
+**Concurrency principle already documented in `ARCHITECTURE.md`:** Never allocate beyond availability, even under concurrent requests. Use a database transaction plus atomic conditional update/locking and tests. Existing `domain/services/donationRules.ts` has initial pure guard functions; it is not a full reservation engine.
+
+**Matching without external services:** Prefer explicit city, address and human-readable pickup location at first. An approximate Haversine helper exists, but there is no requirement to turn on web maps, geocoding, routing, PostGIS or a paid location API. Any optional location/map feature must remain useful without external accounts or keys.
+
+## 8. Local-only infrastructure and secret policy
+
+**Required for development:** Node.js/npm, Git, a locally running PostgreSQL instance, backend environment variables, and local filesystem storage. Docker is **not required** on a developer laptop. CI temporarily uses a disposable PostgreSQL service container; this is a CI implementation detail, not an added developer dependency.
+
+**No Phase 5 integration without approval:** Cloudflare, AWS, Firebase, Cloudinary, Google Maps API, paid/external AI, email, SMS, WhatsApp, Redis, external file storage, external auth, or services requiring an external account/API key.
+
+**Existing backend environment keys** (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `FRONTEND_URL`. **Existing frontend public key** (`frontend/.env.example`): `VITE_API_BASE_URL`. Controlled first-admin CLI additionally reads operator-only `ADMIN_BOOTSTRAP_CONFIRM`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_PHONE`, and `ADMIN_BOOTSTRAP_PASSWORD`.
+
+- Never put `DATABASE_URL`, `JWT_SECRET` or admin bootstrap credentials in `VITE_*` variables, frontend files, documentation examples containing real values, or version control.
+- Reuse one JWT signer, configured in `backend/src/server.ts`. Do not generate a second auth secret/system for Phase 5.
+- Keep private files under gitignored backend `.local/`, outside public frontend/source directories; enforce authorization on every download.
+- Current file validation uses file signatures and a 5 MiB limit; it is not malware scanning. Do not claim production hardening is complete.
+- Local development password reset links are not sent via email; production delivery is absent by design.
+- Avoid logging reset tokens, passwords, JWTs and SQL secrets. CI uses short-lived randomly generated test secrets, masked in job logs.
+
+## 9. Testing and quality gates
+
+**Existing CI** (`.github/workflows/ci.yml`) on push/PR: install, Prisma generate/validate, apply migrations to disposable PostgreSQL, seed roles, bootstrap ephemeral first admin, TypeScript check, ESLint, frontend/backend Vitest tests, both production builds, install Chromium, run Playwright.
+
+**Latest verified prior code baseline:** [GitHub Actions run #17](https://github.com/MahreenAbbas923/Bakhsh/actions/runs/49762168334) passed Phase 4 tests and builds. This documentation-only change does not independently re-prove application behavior.
+
+**Common commands:**
+
+```bash
+npm install
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+npm run test:e2e
+npm run dev
+```
+
+Developer laptop setup details are in [DEVELOPMENT_SETUP.md](../setup/DEVELOPMENT_SETUP.md). Do not reset or destroy an existing development database just to make tests pass. Use isolated test fixtures/database.
+
+**For every new Phase 5 business module:** verify role/ownership isolation, invalid input, food expiry/storage rules, partial quantity handling, concurrent allocation attempts and race conditions, safe state transitions, successful/failed delivery, and traceability consistency at domain, repository, API and browser levels as appropriate.
+
+## 10. Open architectural decisions — approval required before implementation
+
+1. **Who owns Donation?** Individual `User`, donor `Organization`, or a donor/organization polymorphic subject? Define single ownership rule and permissions.
+2. **Food unit/quantity precision:** Portions vs weight, decimal precision, unit conversions, partial allocations, cancellation and minimum quantities.
+3. **Food safety:** Passport per listing vs per batch; mandatory fields, expiry/time zones, hygiene requirements, handling and rejection policy.
+4. **Allocation lifecycle:** NGO eligibility, reservation expiry, release/rollback behavior, capacity constraints, transaction isolation, state machine and audit evidence.
+5. **Mission cardinality:** One allocation ↔ one mission, or consolidation of several allocations into a volunteer trip; assignment and reassignment authorization; pickup/delivery proof.
+6. **Location/matching:** Exact text-only matching rule vs optional geospatial enrichment; privacy of addresses; whether consent is needed for sharing pickup location.
+7. **Notification policy:** Whether a database-only in-app notification is needed at all; who may receive which details; no external messaging.
+8. **Verification linkage:** Whether a verified account/organization is mandatory before donating, receiving, allocating, or volunteering.
+9. **Retention/operations:** Audit retention, account deletion/anonymization, donated-food traceability retention, document malware scanning and backup policy.
+10. **Historical documentation:** Keep existing `ARCHITECTURE.md` for its valid modular-monolith and concurrency principles, while using this file as the comprehensive central reference. Review any future functional or dependency change explicitly.
+
+**No Phase 5 schema, migration, route, view, dependency, external service, or authentication mechanism is created by this documentation task.**
+
+## 11. Documentation maintenance contract
+
+- **Central source:** `docs/architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md` (this file) — review before every subsequent implementation task.
+- **Architecture foundations:** `docs/architecture/ARCHITECTURE.md` — existing layered modular-monolith design and transactional-allocation principle.
+- **Persistent schema truth:** `backend/prisma/schema.prisma` and committed SQL migrations; discuss any schema change in `docs/database/DATABASE_DESIGN.md`.
+- **API truth:** `backend/src/presentation/routes/api.ts`, DTOs and controllers; update `docs/api/API_GUIDELINES.md` for endpoint/payload/security changes.
+- **Local environment:** `backend/.env.example`, `frontend/.env.example`, `docs/setup/DEVELOPMENT_SETUP.md`.
+- **Tests and acceptance:** `backend/tests/`, `frontend/src/**/*.test.ts(x)`, `e2e/`, GitHub Actions; `docs/setup/PHASE4_ACCEPTANCE_REPORT.md` records the prior Phase 4 acceptance.
+
+**Change process:** Inspect current source → identify existing contracts → propose and approve architectural/relationship/security changes → implement the smallest compatible change → add tests and migration where required → update architecture, database and API docs together → run CI. Never silently rewrite working Phase 4 behavior to satisfy a hypothetical Phase 5 folder tree.

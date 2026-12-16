@@ -1,5 +1,8 @@
 # Bakhsh architecture
 
+**Central reference:** [BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md](BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md) documents the actual stack, folder tree, Phase 4 integration, and proposed (not implemented) Phase 5 model boundaries. Read that file before subsequent implementation tasks.
+
+
 The backend is a **modular monolith** with strict layers; it is not a microservice system.
 
 1. **Presentation**: Express routes, validators, middleware and controllers. No Prisma calls or business rules.
@@ -19,6 +22,10 @@ Implement route, validator and controller in presentation; orchestration in appl
 
 Frontend pages compose UI components, feature logic lives under `frontend/src/features`, and network requests go through `frontend/src/services/api`. Client-side route restrictions are only UX, never backend authorization.
 
-### Current scope
+### Current scope (updated after Phase 4 acceptance)
 
-Initial foundation includes health endpoint, registration use case, bcrypt, JWT middleware primitives, RBAC/ownership helpers, security headers, error handling, rate limiting, donor/NGO/volunteer role schema, frontend landing and 404 views. Login, full authentication workflows, donations, matching, rescue, food passport, notifications and analytics **remain future development**. Do not treat currently empty feature directories as implemented features.
+The implemented modular-monolith foundation includes a health endpoint; public donor, NGO and volunteer registration; bcrypt password hashing; JWT login, active-session verification and logout; development-only password recovery; RBAC/ownership; role-specific profile editing; administrator verification review and audit history; private local verification document storage; and frontend registration, authentication, profiles and verification pages. A controlled CLI first-administrator bootstrap exists, but there is no public admin registration.
+
+**Not implemented:** Donation listing/persistence, recipient matching, allocation persistence, rescue missions, food-safety passports, notifications, analytics and tracking. Basic domain helpers for donation validation and distance calculation exist, and UI dependencies for mapping/QR/charts are installed, but neither constitutes completed Phase 5 functionality. The exact proposed model boundaries and open design decisions are documented in the [central architecture reference](BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md).
+
+Preserve the established layered design, existing role and auth systems, and migration history when adding any future module.

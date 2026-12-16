@@ -37,3 +37,7 @@ All paths begin with `/api`. Protected requests use a Bearer JWT and an unrevoke
 `PATCH /profiles/me` permits fullName, phone, address, city; existing organization owners may update name, contactPerson, contactPhone, address, city, registrationNumber; volunteers may update availability and vehicleType. All unknown fields, including role, passwordHash, isActive, ownerId and verification status are rejected.
 
 Successful verification response is `{data:{status:"NOT_SUBMITTED"|"PENDING"|"NEEDS_INFO"|"APPROVED"|"REJECTED",verification:null|{...}}}`. `NOT_SUBMITTED` is a display state, not a stored enum. Decisions must include notes, and submitted documents are accessed by the authenticated endpoint only. No unauthenticated static document route is registered.
+
+## Phase 5 endpoint status
+
+There are **no implemented Phase 5 donation, matching, allocation, rescue-mission, food-safety-passport or notification endpoints**. Do not treat a proposed resource name as an available API. Before adding any such endpoint, review the [central architecture reference](../architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md), decide ownership and business state transitions, reuse the existing `requireAuth`/`requireRole` middleware and API response convention, and update this document with the actual method/path/request/response after implementation.
