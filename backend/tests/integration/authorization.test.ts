@@ -1,4 +1,4 @@
-import {describe,it,expect,beforeEach,vi} from 'vitest';
+import {describe,it,expect,beforeEach} from 'vitest';
 import request from 'supertest';
 import {createApp} from '../../src/app.js';
 import {AuthorizeResources} from '../../src/application/use-cases/AuthorizeResources.js';
