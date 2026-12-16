@@ -59,6 +59,33 @@ npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
-## Final acceptance status
+## Automated verification — accepted on 2026-12-16
 
-**Pending final run inspection** until GitHub Actions confirms the new real-DB and real-browser acceptance tests. Never interpret a successful push or older green CI run as acceptance of the new changes.
+**Verified GitHub Actions run #16:** https://github.com/MahreenAbbas923/Bakhsh/actions/runs/49761680097
+
+| Gate | Actual result |
+|---|---|
+| PostgreSQL migrations and Prisma validation | PASS |
+| Canonical role seed | PASS |
+| Controlled first-admin bootstrap | PASS |
+| TypeScript and ESLint | PASS |
+| Frontend unit/component tests | 23/23 PASS (7 files) |
+| Backend tests, including real PostgreSQL workflow acceptance | 79/79 PASS (10 files) |
+| Frontend and backend production builds | PASS |
+| Chromium browser acceptance | 6/6 PASS (5 role/recovery workflows + existing landing page) |
+
+**Total 108 successful automated tests**. Tests A-E cover real browser navigation, authenticated API requests, and database persistence; the backend acceptance suite also verifies document ownership, JWT revocation, password hashing, role guards and verification audit history. Existing user data was not reset: CI uses a newly provisioned disposable PostgreSQL service, and integration tests clean only their own fixtures. No production database was accessed.
+
+## Security findings and disposition
+
+- **Resolved:** missing controlled administrator provisioning; CLI is first-admin-only and not reachable through public registration.
+- **Resolved:** lack of integrated workflow and browser verification; all five requested workflows now pass.
+- **Resolved:** ephemeral CI-only administrator password and JWT secret are now masked in GitHub Actions logs, with random values created per CI run. An earlier failed CI run (#14) printed **test-only** generated values; that runner's disposable database is no longer active and the values do not confer production access. Its historical logs should still be deleted or access-restricted by a repository administrator.
+- **Not production-ready:** no external reset-email delivery, no malware scanning of uploaded documents, no shared/backup retention solution for local file storage, no deployed staging penetration test. These are release/deployment controls, not evidence that the audited development workflows failed.
+- **Documentation approval needed:** the existing `docs/architecture/ARCHITECTURE.md` includes stale initial-scope statements about authentication as future work; the exact longer architecture files in the brief do not exist. This audit deliberately does **not** rewrite architectural decisions or create substitute architecture files without approval.
+
+**Acceptance outcome:** Phase 4 is **functionally accepted in the isolated CI development/test environment** and ready for the next development phase. **Not approved for production deployment** until the controls above are addressed. The architecture/documentation discrepancy should be reconciled with project stakeholders before any architecture change.
+
+### Source coverage
+
+The static layer audit inspected presentation controllers, routes, authentication middleware, application use cases, domain repository contracts, and frontend API modules. It found no direct Prisma usage in controllers, no prohibited application-to-presentation/domain-to-infrastructure imports, and no frontend signing-key or database use. Route audit confirms authentication and role checks on all sensitive endpoints; exceptions are intentional public registration, login, forgot/reset request, and health endpoints. JWT/session verification, cross-owner access and role manipulation are backed by automated tests. Full package-level dependency cycle detection and production penetration testing are outside this CI audit.
