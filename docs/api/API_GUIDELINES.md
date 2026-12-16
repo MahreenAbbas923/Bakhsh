@@ -57,3 +57,19 @@ There are **no implemented Phase 5 donation, matching, allocation, rescue-missio
 ```
 
 Actions are objects with `id`, `kind` (COMPLETE_DETAILS, AWAITING_REVIEW, SAFE_USE_DEADLINE, MISSING_DEADLINE or VERIFICATION_INFO), `title`, nullable `donationId`, and nullable ISO `dueAt`. Activity objects contain `id`, `donationId`, `donationTitle`, `type` and ISO `occurredAt`. Counts include all donor-owned listings for total; available requires status AVAILABLE and future/non-null safe-use time; allocated/completed count their corresponding persisted statuses. Up to 15 candidate actions (plus an optional verification action) and 10 recorded events are returned. There are **no** donation write endpoints or allocation/rescue APIs in Step 1.
+
+## Phase 5 Step 2 — Food Details draft API
+
+All routes below require existing Bearer authentication, a live server-side session and DONOR role. Donor identity comes from the token/session, **not** request JSON, query parameters or URL owner IDs.
+
+| Method | Endpoint | Response | Purpose |
+|---|---|---|---|
+| POST | `/api/donations/drafts` | 201 `{data: DonationDraft}` | Create owned DRAFT with valid food details and CREATED event |
+| GET | `/api/donations/:id` | 200 `{data: DonationDraft}` | Reopen owned DRAFT; 404 for another donor or non-draft |
+| PATCH | `/api/donations/:id/food-details` | 200 `{data: DonationDraft}` | Update owned DRAFT details, add UPDATED event |
+| POST | `/api/donations/:id/image` | 200 `{data: DonationDraft}` | Multipart `image` field; validated PNG/JPEG up to 5 MiB; replace previous private image |
+| GET | `/api/donations/:id/image` | Private image bytes | Owner-only, authenticated, no-store response |
+
+**JSON food-details DTO:** `{"foodName":"Cooked rice","foodCategory":"COOKED_MEALS","description":"Prepared today","quantity":12.5,"unit":"PORTIONS","dietaryType":"VEGETARIAN","dietaryDetails":"No meat","allergens":["Wheat"]}`. Required: food name (2–160 chars), category (canonical `FoodCategory` enum), numeric quantity greater than zero with up to three decimal places, explicit unit (canonical `FoodUnit` enum), vegetarian/non-vegetarian type (canonical `DietaryType`). `description` and `dietaryDetails` may be `null`; allergens must be a declared list of up to 20 unique strings (empty array permitted). Client-provided `donorId`, `status`, `role`, `imageStorageName` and unknown fields are rejected. Image metadata in responses includes filename, MIME and size, never private storage name/path. Images cannot be accessed via public static URLs.
+
+**Scope:** Draft creation and edit only; no publish, food-safety, pickup, recipient matching, allocation or rescue endpoint in Step 2.

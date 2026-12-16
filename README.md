@@ -46,3 +46,7 @@ See [Phase 4 acceptance report](docs/setup/PHASE4_ACCEPTANCE_REPORT.md) for actu
 ## Phase 5 Step 1 — Donor dashboard
 
 The donor-only read view at `/workspace/donor` calls `GET /api/donors/dashboard`. Database counts and actions come exclusively from donor-owned `Donation` records, while recent activity uses stored `DonationEvent` rows. Newly registered donors have zero metrics/empty activity until donation creation is implemented in a later step. This step adds two minimal Prisma models and their additive migration; it does not add donation management or allocation/rescue endpoints. See the [architecture reference](docs/architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md) and [database design](docs/database/DATABASE_DESIGN.md).
+
+## Phase 5 Step 2 — Donation Food Details wizard
+
+DONOR-only `/donations/new` begins the three-step wizard, with Food Details implemented and later stages marked as upcoming. After saving, the draft is available at `/donations/:id/edit` and from the dashboard's **Continue this draft** action. Food details and allergens persist in the existing Donation model; PNG/JPEG images (max 5 MiB) are stored in gitignored backend `.local/donation-images` and served only through authenticated donor-owner requests. Saved drafts remain DRAFT and are not available to recipients. See [API guidelines](docs/api/API_GUIDELINES.md) and [central architecture](docs/architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md).

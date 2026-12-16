@@ -1,4 +1,6 @@
 import {Router} from 'express';
+import {donationDraftController} from '../controllers/donationDraftController.js';
+import type {ManageDonationDraft} from '../../application/use-cases/ManageDonationDraft.js';
 import {donorDashboardController} from '../controllers/donorDashboardController.js';
 import type {GetDonorDashboard} from '../../application/use-cases/GetDonorDashboard.js';
 import multer from 'multer';
@@ -18,7 +20,7 @@ import type {RegisterUser} from '../../application/use-cases/RegisterUser.js';
 import type {AuthorizeResources} from '../../application/use-cases/AuthorizeResources.js';
 import type {AuthRepository} from '../../domain/repositories/AuthRepository.js';
 import type {TokenIssuer} from '../../application/interfaces/TokenIssuer.js';
-export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification;donorDashboard?:GetDonorDashboard}
+export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification;donorDashboard?:GetDonorDashboard;donationDrafts?:ManageDonationDraft}
 export function createApiRouter(deps?:RouteDependencies){
  const router=Router();
  router.get('/health',healthController);
@@ -48,6 +50,15 @@ export function createApiRouter(deps?:RouteDependencies){
     router.post('/verifications/me/documents',auth,requireRole('DONOR','NGO','VOLUNTEER'),documentUpload.single('document'),v.upload);
     router.get('/verifications/:id/documents/:documentId',auth,v.download);
     router.get('/admin/verifications/:id',auth,requireRole('ADMIN'),v.adminDetails);
+   }
+   if(deps.donationDrafts){
+    const c=donationDraftController(deps.donationDrafts);
+    const imageUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1,fields:0,parts:1}});
+    router.post('/donations/drafts',auth,requireRole('DONOR'),c.create);
+    router.get('/donations/:id',auth,requireRole('DONOR'),c.get);
+    router.patch('/donations/:id/food-details',auth,requireRole('DONOR'),c.update);
+    router.post('/donations/:id/image',auth,requireRole('DONOR'),imageUpload.single('image'),c.upload);
+    router.get('/donations/:id/image',auth,requireRole('DONOR'),c.image);
    }
    if(deps.donorDashboard){
     router.get('/donors/dashboard',auth,requireRole('DONOR'),donorDashboardController(deps.donorDashboard));

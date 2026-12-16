@@ -24,3 +24,4 @@ export const apiGet=<T>(path:string)=>request<T>(path,'GET');
 export const apiPost=<T>(path:string,payload:unknown)=>request<T>(path,'POST',payload);
 export const apiPatch=<T>(path:string,payload:unknown)=>request<T>(path,'PATCH',payload);
 export const apiDownload=(path:string)=>request<Blob>(path,'GET',undefined,true);
+export const apiUpload=<T>(path:string,body:FormData)=>request<T>(path,'POST',body);

@@ -187,6 +187,29 @@ enum DonationStatus {
  EXPIRED
 }
 
+enum FoodCategory {
+ COOKED_MEALS
+ BAKERY
+ FRUITS
+ VEGETABLES
+ DAIRY
+ PACKAGED_FOOD
+ OTHER
+}
+enum FoodUnit {
+ KILOGRAMS
+ GRAMS
+ LITRES
+ MILLILITRES
+ PIECES
+ PACKS
+ PORTIONS
+}
+enum DietaryType {
+ VEGETARIAN
+ NON_VEGETARIAN
+}
+
 enum DonationEventType {
  CREATED
  UPDATED
@@ -202,6 +225,17 @@ model Donation {
  donorId String @map("donor_id") @db.Uuid
  donor User @relation(fields:[donorId],references:[id],onDelete:Restrict)
  title String @db.VarChar(160)
+ foodCategory FoodCategory? @map("food_category")
+ description String? @db.VarChar(2000)
+ quantity Decimal? @db.Decimal(12,3)
+ unit FoodUnit?
+ dietaryType DietaryType? @map("dietary_type")
+ dietaryDetails String? @map("dietary_details") @db.VarChar(1000)
+ allergens String[] @default([])
+ imageName String? @map("image_name") @db.VarChar(150)
+ imageStorageName String? @unique @map("image_storage_name") @db.VarChar(100)
+ imageMimeType String? @map("image_mime_type") @db.VarChar(50)
+ imageSizeBytes Int? @map("image_size_bytes")
  status DonationStatus @default(DRAFT)
  safeUseBy DateTime? @map("safe_use_by")
  createdAt DateTime @default(now()) @map("created_at")

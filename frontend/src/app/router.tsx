@@ -12,6 +12,7 @@ import {ResetPasswordPage} from '../features/authentication/ResetPasswordPage';
 import {AccountPage} from '../features/authentication/AccountPage';
 import {DonorProfilePage} from '../features/profiles/DonorProfilePage';
 import {DonorDashboardPage} from '../features/donor/DonorDashboardPage';
+import {DonationWizardPage} from '../features/donor/DonationWizardPage';
 import {NgoProfilePage} from '../features/profiles/NgoProfilePage';
 import {VolunteerProfilePage} from '../features/profiles/VolunteerProfilePage';
 import {AdminProfilePage} from '../features/profiles/AdminProfilePage';
@@ -28,7 +29,7 @@ export function AppRouter(){
   <Route path="/reset-password" element={<ResetPasswordPage/>}/>
   <Route element={<ProtectedRoute/>}><Route path="/account" element={<AccountPage/>}/></Route>
   <Route element={<RoleProtectedRoute allowed={['DONOR']}/>}>
-   <Route path="/workspace/donor" element={<DonorDashboardPage/>}/><Route path="/profile/donor" element={<DonorProfilePage/>}/>
+   <Route path="/workspace/donor" element={<DonorDashboardPage/>}/><Route path="/donations/new" element={<DonationWizardPage/>}/><Route path="/donations/:id/edit" element={<DonationWizardPage/>}/><Route path="/profile/donor" element={<DonorProfilePage/>}/>
   </Route>
   <Route element={<RoleProtectedRoute allowed={['NGO']}/>}>
    <Route path="/workspace/ngo" element={<RoleWorkspace/>}/><Route path="/profile/ngo" element={<NgoProfilePage/>}/>

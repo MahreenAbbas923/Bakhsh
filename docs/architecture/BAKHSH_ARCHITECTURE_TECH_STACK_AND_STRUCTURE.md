@@ -3,7 +3,7 @@
 **Status:** Central architecture reference for the existing Bakhsh repository and future design reviews  
 **Reviewed:** 2026-12-16  
 **Repository:** `MahreenAbbas923/Bakhsh`  
-**Implementation snapshot:** Phase 4 completed; Phase 5 Step 1 donor dashboard read model implemented. Other Phase 5 modules not implemented.  
+**Implementation snapshot:** Phase 4 completed; Phase 5 Step 1 donor dashboard and Step 2 donation wizard Food Details drafts implemented. Food safety, pickup, publication, allocation and rescue workflows remain unimplemented.  
 **Existing architecture foundation:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 > **Reading rule:** Before making a feature, schema, API, dependency or deployment change, consult this document, the current Prisma schema, and the related API/database documentation. A design proposal in this document is not automatically an implemented capability or approval to alter the architecture.
@@ -17,7 +17,7 @@
 - **VOLUNTEER:** Participants responsible for permitted collection and delivery tasks.
 - **ADMIN:** Controlled administrative account for verification review and other explicitly authorized operations.
 
-**Product direction (not yet delivered):** Donation creation/editing, recipient matching, reservation/allocation, collection/delivery, food safety/traceability, and possibly in-app notifications. Phase 5 Step 1 adds only a donor dashboard read endpoint and minimal donation/event persistence; operational donation workflows remain future objectives.
+**Product direction (not yet delivered):** Donation publication, recipient matching, reservation/allocation, collection/delivery, food safety/traceability, and possibly in-app notifications. Phase 5 Step 1 adds only a donor dashboard read endpoint and minimal donation/event persistence; operational donation workflows remain future objectives.
 
 **Currently working (Phase 4):** Public registration for DONOR/NGO/VOLUNTEER, organization or individual donor registration, JWT login/logout, current-user lookup, password recovery in development, role and ownership checks, editable profiles, administrator verification decisions, submission history and secure local verification-document access. Administrator creation uses a one-time CLI bootstrap, **not** a public registration role.
 
@@ -232,7 +232,7 @@ Bakhsh/
 | `Donation` | `donations` | Phase 5 Step 1 minimal donor-owned listing snapshot (not a full operational listing) |
 | `DonationEvent` | `donation_events` | Persisted, immutable-by-API donation history for dashboard activity |
 
-A minimal `Donation` and `DonationEvent` schema now exists for the donor dashboard. **No** `FoodSafetyPassport`, `Allocation`, `RescueMission`, or `Notification` Prisma models or REST APIs exist. There is no donation create/update/publish/cancel API in Step 1. Do not infer full operational capability from the dashboard persistence schema.
+A minimal `Donation` and `DonationEvent` schema now exists for the donor dashboard. **No** `FoodSafetyPassport`, `Allocation`, `RescueMission`, or `Notification` Prisma models or REST APIs exist. Step 2 adds only draft creation and private food details editing; no publication, allocation or cancellation endpoint. Do not infer full operational capability from the dashboard persistence schema.
 
 **Key existing relationships:** `User → Role` many-to-one; `User → Organization` one-to-many by owner; `User → VolunteerProfile` zero-or-one; `Verification → User OR Organization` exactly one subject enforced in initial SQL migration; `Verification → VerificationAudit`, `VerificationSubmissionEvent`, `VerificationDocument` one-to-many; `User → AuthSession/PasswordResetToken` one-to-many. Retain the existing UUID IDs, uniqueness, foreign keys, index choices and deletion semantics. See [database design](../database/DATABASE_DESIGN.md) and migrations for authoritative definitions.
 
@@ -347,3 +347,19 @@ Developer laptop setup details are in [DEVELOPMENT_SETUP.md](../setup/DEVELOPMEN
 **Counts:** total = all donor-owned listings (including cancelled/rejected/expired); available = `AVAILABLE` with `safeUseBy > now`; allocated = status `ALLOCATED`; completed = status `COMPLETED`. Donor-owned draft/pending-review records, available records with a missing deadline, and available records with a future deadline within 24 hours can appear as pending actions, along with an existing `NEEDS_INFO` verification request. A verified snapshot is read in a repeatable-read transaction. All action/event sections are limited to recent/candidate records; statistics cover all records.
 
 **Not in this step:** any Donation write endpoint, user-facing donation management page, automated lifecycle transition, recipient matching, real Allocation/RescueMission entity, or external messaging. Do not add fake donation entries, empty-page “Create donation” links, or unearned activity. A future step must add authoritative event writers and enforce transition/quantity constraints atomically.
+
+## 13. Phase 5 Step 2 — Donation Wizard, Food Details (implemented)
+
+This step extends the **existing** `Donation` model. It does not create another Donation model or a second authentication system.
+
+**State:** `DRAFT` only. Public publication and availability are not implemented. A donor can create and save valid food details, return using `/donations/:id/edit` or the dashboard's `Continue this draft` link, and update the same record. A saved draft generates a real `CREATED` event; editing its food details or replacing its image generates `UPDATED` events in the database. The existing dashboard shows those events, and drafts do **not** count as available.
+
+**Fields:** Existing `Donation.title` stores food name (no duplicate title/name column). Added nullable `foodCategory` (`COOKED_MEALS`, `BAKERY`, `FRUITS`, `VEGETABLES`, `DAIRY`, `PACKAGED_FOOD`, `OTHER`), nullable `quantity` (DECIMAL(12,3) positive when present), nullable `unit` (`KILOGRAMS`, `GRAMS`, `LITRES`, `MILLILITRES`, `PIECES`, `PACKS`, `PORTIONS`), nullable `dietaryType` (`VEGETARIAN`, `NON_VEGETARIAN`), optional description and dietary details, explicitly declared allergen names (string array), and optional local image metadata. Fields are nullable in the database to preserve previously persisted dashboard-only rows; the **new draft creation/update DTO requires valid food name, category, quantity, unit and dietary type**. Units are never automatically converted or merged.
+
+**Image storage:** Reuses the existing private filesystem storage implementation via `LocalDonationImageStorage`, limited to validated PNG/JPEG signatures matching MIME type and at most 5 MiB. Storage path is the gitignored `backend/.local/donation-images`; filenames are random UUIDs. Metadata is persisted on Donation, but the private path and UUID storage key are never exposed by API. Only a currently authenticated donor who owns the draft may download its image; the directory is not mounted as public static content. Upload metadata is updated transactionally and prior files are deleted on best effort after replacement. Full antivirus/deep content scanning and multi-server storage remain deployment gates.
+
+**API and boundaries:** `POST /api/donations/drafts` creates, `PATCH /api/donations/:id/food-details` updates, `GET /api/donations/:id` reopens, `POST /api/donations/:id/image` uploads, `GET /api/donations/:id/image` downloads privately. Every route uses the existing bearer JWT/session authentication and `requireRole('DONOR')`. Use cases verify trusted `req.authUser.id` and repositories enforce donor-owned DRAFT conditions in queries. UI is `/donations/new` and `/donations/:id/edit`, using the existing centralized API client. The three-step indicator displays upcoming **Food safety** and **Pickup details** stages but those forms are not implemented.
+
+**Architecture:** Presentation `donationDraftController` → application `ManageDonationDraft` and strict Zod `foodDetailsSchema` → domain repository interface `DonationDraftRepository` → infrastructure `PrismaDonationDraftRepository` and local file adapter. Existing `DonationStatus`, `DonationEvent`, authentication, authorization, dashboard read model, and error envelope are reused.
+
+**Migration:** `20261216200000_donation_food_details` adds enum types, nullable draft fields, image metadata constraints and indexes without resetting or overwriting existing records. The three-step wizard **does not** create published donations. Step 3 of Phase 5 and remaining wizard forms are out of scope.
