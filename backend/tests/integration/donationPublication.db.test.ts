@@ -27,7 +27,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Donation publish & matching eligibil
  });
  let verificationId='';
  const future=(hours:number)=>new Date(Date.now()+hours*3600000);
- const ready=(donorId=donor,overrides:Prisma.DonationUncheckedCreateInput={donorId,title:'Ready donation'})=>({
+ const ready=(donorId=donor,overrides:Partial<Prisma.DonationUncheckedCreateInput>={})=>({
   donorId,title:'Ready donation',status:'DRAFT' as const,
   foodCategory:'COOKED_MEALS' as const,description:null,
   quantity:new Prisma.Decimal('12.500'),unit:'PORTIONS' as const,
