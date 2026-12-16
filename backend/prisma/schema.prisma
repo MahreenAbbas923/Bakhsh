@@ -34,6 +34,8 @@ model User {
   passwordHash String @map("password_hash") @db.VarChar(255)
   fullName String @map("full_name") @db.VarChar(120)
   phone String @db.VarChar(16)
+  address String? @db.VarChar(500)
+  city String? @db.VarChar(100)
   roleId String @map("role_id") @db.Uuid
   role Role @relation(fields:[roleId],references:[id],onDelete:Restrict)
   isActive Boolean @default(true) @map("is_active")
@@ -44,6 +46,7 @@ model User {
   authSessions AuthSession[]
   passwordResetTokens PasswordResetToken[]
   verificationAuditEntries VerificationAudit[]
+  verificationSubmissionEvents VerificationSubmissionEvent[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   @@index([roleId])
@@ -99,6 +102,9 @@ model Verification {
   @@index([status])
   @@index([userId])
   auditEntries VerificationAudit[]
+  submissionEvents VerificationSubmissionEvent[]
+  documents VerificationDocument[]
+  supportingText String? @map("supporting_text") @db.VarChar(2000)
   @@index([organizationId])
   @@map("verifications")
 }
@@ -139,4 +145,28 @@ model VerificationAudit {
  @@index([verificationId])
  @@index([reviewerId])
  @@map("verification_audit")
+}
+
+model VerificationSubmissionEvent {
+ id String @id @default(uuid()) @db.Uuid
+ verificationId String @map("verification_id") @db.Uuid
+ verification Verification @relation(fields:[verificationId],references:[id],onDelete:Cascade)
+ actorId String @map("actor_id") @db.Uuid
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ notes String @db.VarChar(2000)
+ createdAt DateTime @default(now()) @map("created_at")
+ @@index([verificationId,createdAt])
+ @@map("verification_submission_events")
+}
+model VerificationDocument {
+ id String @id @default(uuid()) @db.Uuid
+ verificationId String @map("verification_id") @db.Uuid
+ verification Verification @relation(fields:[verificationId],references:[id],onDelete:Cascade)
+ filename String @db.VarChar(150)
+ storageName String @unique @map("storage_name") @db.VarChar(100)
+ mimeType String @map("mime_type") @db.VarChar(50)
+ sizeBytes Int @map("size_bytes")
+ uploadedAt DateTime @default(now()) @map("uploaded_at")
+ @@index([verificationId])
+ @@map("verification_documents")
 }

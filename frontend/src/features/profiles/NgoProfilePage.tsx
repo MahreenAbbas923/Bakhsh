@@ -1,0 +1,1 @@
+import {ProfileForm} from './ProfileForm';export function NgoProfilePage(){return <ProfileForm role="NGO"/>;}

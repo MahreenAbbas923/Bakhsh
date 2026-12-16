@@ -5,20 +5,22 @@ let accessToken:string|null=null;
 let unauthorizedCallback:(()=>void)|null=null;
 export function configureAuthorization(token:string|null){accessToken=token;}
 export function onUnauthorized(callback:(()=>void)|null){unauthorizedCallback=callback;}
-async function request<T>(path:string,method:'GET'|'POST',payload?:unknown):Promise<T>{
- const headers:Record<string,string>={Accept:'application/json'};
- if(method==='POST')headers['Content-Type']='application/json';
+async function request<T>(path:string,method:'GET'|'POST'|'PATCH',payload?:unknown,download=false):Promise<T>{
+ const headers:Record<string,string>={Accept:download?'application/octet-stream':'application/json'};
+ if(payload!==undefined&&!(payload instanceof FormData))headers['Content-Type']='application/json';
  const sentToken=accessToken;
  if(sentToken)headers.Authorization=`Bearer ${sentToken}`;
- const response=await fetch(`${API_BASE_URL}${path}`,{method,headers,...(payload===undefined?{}:{body:JSON.stringify(payload)})});
+ const response=await fetch(`${API_BASE_URL}${path}`,{method,headers,...(payload===undefined?{}:{body:payload instanceof FormData?payload:JSON.stringify(payload)})});
  if(response.status===204)return undefined as T;
- const body=await response.json().catch(()=>null) as {error?:{message?:string;details?:ApiErrorDetails[]}}|null;
  if(!response.ok){
-  // Never clear a newly signed-in session because an earlier in-flight request returned 401.
+  const body=await response.json().catch(()=>null) as {error?:{message?:string;details?:ApiErrorDetails[]}}|null;
   if(response.status===401&&sentToken&&sentToken===accessToken)unauthorizedCallback?.();
   throw new ApiError(response.status,body?.error?.message??'Request failed',body?.error?.details??[]);
  }
- return body as T;
+ if(download)return response.blob() as Promise<T>;
+ return response.json() as Promise<T>;
 }
 export const apiGet=<T>(path:string)=>request<T>(path,'GET');
 export const apiPost=<T>(path:string,payload:unknown)=>request<T>(path,'POST',payload);
+export const apiPatch=<T>(path:string,payload:unknown)=>request<T>(path,'PATCH',payload);
+export const apiDownload=(path:string)=>request<Blob>(path,'GET',undefined,true);

@@ -1,0 +1,1 @@
+import {ProfileForm} from './ProfileForm';export function AdminProfilePage(){return <ProfileForm role="ADMIN"/>;}

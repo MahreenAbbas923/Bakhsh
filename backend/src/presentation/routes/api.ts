@@ -1,4 +1,9 @@
 import {Router} from 'express';
+import multer from 'multer';
+import {profileController} from '../controllers/profileController.js';
+import {verificationController} from '../controllers/verificationController.js';
+import type {ManageProfiles} from '../../application/use-cases/ManageProfiles.js';
+import type {ManageVerification} from '../../application/use-cases/ManageVerification.js';
 import {rateLimit} from 'express-rate-limit';
 import {healthController} from '../controllers/healthController.js';
 import {registerController} from '../controllers/authController.js';
@@ -11,7 +16,7 @@ import type {RegisterUser} from '../../application/use-cases/RegisterUser.js';
 import type {AuthorizeResources} from '../../application/use-cases/AuthorizeResources.js';
 import type {AuthRepository} from '../../domain/repositories/AuthRepository.js';
 import type {TokenIssuer} from '../../application/interfaces/TokenIssuer.js';
-export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources}
+export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification}
 export function createApiRouter(deps?:RouteDependencies){
  const router=Router();
  router.get('/health',healthController);
@@ -27,6 +32,20 @@ export function createApiRouter(deps?:RouteDependencies){
    router.post('/auth/logout',auth,logoutController(deps.auth.logout));
    router.post('/auth/forgot-password',resetLimiter,validateForgotPassword,forgotController(deps.auth.forgot));
    router.post('/auth/reset-password',resetLimiter,validateResetPassword,resetController(deps.auth.reset));
+   }
+   if(deps.profiles){
+    const c=profileController(deps.profiles);
+    router.get('/profiles/me',auth,c.get);
+    router.patch('/profiles/me',auth,c.update);
+   }
+   if(deps.verification){
+    const v=verificationController(deps.verification);
+    const documentUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1,fields:0,parts:1}});
+    router.get('/verifications/me',auth,requireRole('DONOR','NGO','VOLUNTEER'),v.mine);
+    router.post('/verifications/me',auth,requireRole('DONOR','NGO','VOLUNTEER'),v.submit);
+    router.post('/verifications/me/documents',auth,requireRole('DONOR','NGO','VOLUNTEER'),documentUpload.single('document'),v.upload);
+    router.get('/verifications/:id/documents/:documentId',auth,v.download);
+    router.get('/admin/verifications/:id',auth,requireRole('ADMIN'),v.adminDetails);
    }
    if(deps.authorization){
     const c=authorizationController(deps.authorization);

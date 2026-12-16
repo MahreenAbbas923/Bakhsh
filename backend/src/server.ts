@@ -3,6 +3,11 @@ import {createApp} from './app.js';
 import {PrismaUserRepository} from './infrastructure/database/repositories/PrismaUserRepository.js';
 import {PrismaAuthRepository} from './infrastructure/database/repositories/PrismaAuthRepository.js';
 import {PrismaAuthorizationRepository} from './infrastructure/database/repositories/PrismaAuthorizationRepository.js';
+import {PrismaProfileRepository} from './infrastructure/database/repositories/PrismaProfileRepository.js';
+import {PrismaVerificationRepository} from './infrastructure/database/repositories/PrismaVerificationRepository.js';
+import {LocalVerificationStorage} from './infrastructure/files/LocalVerificationStorage.js';
+import {ManageProfiles} from './application/use-cases/ManageProfiles.js';
+import {ManageVerification} from './application/use-cases/ManageVerification.js';
 import {RegisterUser} from './application/use-cases/RegisterUser.js';
 import {LoginUser} from './application/use-cases/LoginUser.js';
 import {LogoutUser} from './application/use-cases/LogoutUser.js';
@@ -20,6 +25,8 @@ const sink=env.NODE_ENV==='development'?new DevResetLinkSink(env.FRONTEND_URL):n
 const app=createApp(env,{
  registerUser:new RegisterUser(users),sessions,tokens,
  authorization:new AuthorizeResources(new PrismaAuthorizationRepository()),
+ profiles:new ManageProfiles(new PrismaProfileRepository()),
+ verification:new ManageVerification(new PrismaVerificationRepository(),new LocalVerificationStorage()),
  auth:{
   login:new LoginUser(users,sessions,tokens),
   logout:new LogoutUser(sessions),

@@ -1,0 +1,1 @@
+import {ProfileForm} from './ProfileForm';export function DonorProfilePage(){return <ProfileForm role="DONOR"/>;}
