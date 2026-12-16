@@ -47,6 +47,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
   verificationAuditEntries VerificationAudit[]
   verificationSubmissionEvents VerificationSubmissionEvent[]
+  donations Donation[]
+  donationEvents DonationEvent[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   @@index([roleId])
@@ -169,4 +171,58 @@ model VerificationDocument {
  uploadedAt DateTime @default(now()) @map("uploaded_at")
  @@index([verificationId])
  @@map("verification_documents")
+}
+
+ 
+// Phase 5 Step 1: dashboard read model. Full donation creation/fulfilment comes later.
+// Status is persisted and does not imply that allocation/rescue tables already exist.
+enum DonationStatus {
+ DRAFT
+ PENDING_REVIEW
+ AVAILABLE
+ ALLOCATED
+ COMPLETED
+ CANCELLED
+ REJECTED
+ EXPIRED
+}
+
+enum DonationEventType {
+ CREATED
+ UPDATED
+ PUBLISHED
+ ALLOCATED
+ COMPLETED
+ CANCELLED
+}
+
+// Donor ownership is explicitly derived from the authenticated User, never a caller-supplied ID.
+model Donation {
+ id String @id @default(uuid()) @db.Uuid
+ donorId String @map("donor_id") @db.Uuid
+ donor User @relation(fields:[donorId],references:[id],onDelete:Restrict)
+ title String @db.VarChar(160)
+ status DonationStatus @default(DRAFT)
+ safeUseBy DateTime? @map("safe_use_by")
+ createdAt DateTime @default(now()) @map("created_at")
+ updatedAt DateTime @updatedAt @map("updated_at")
+ events DonationEvent[]
+ @@index([donorId,status,safeUseBy])
+ @@index([donorId,createdAt])
+ @@map("donations")
+}
+
+// Facts are stored as event rows; the dashboard never guesses a status transition
+// from a record timestamp. Writers must append events when later modules are added.
+model DonationEvent {
+ id String @id @default(uuid()) @db.Uuid
+ donationId String @map("donation_id") @db.Uuid
+ donation Donation @relation(fields:[donationId],references:[id],onDelete:Restrict)
+ actorId String @map("actor_id") @db.Uuid
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ type DonationEventType
+ occurredAt DateTime @default(now()) @map("occurred_at")
+ @@index([donationId,occurredAt])
+ @@index([actorId,occurredAt])
+ @@map("donation_events")
 }

@@ -41,3 +41,19 @@ Successful verification response is `{data:{status:"NOT_SUBMITTED"|"PENDING"|"NE
 ## Phase 5 endpoint status
 
 There are **no implemented Phase 5 donation, matching, allocation, rescue-mission, food-safety-passport or notification endpoints**. Do not treat a proposed resource name as an available API. Before adding any such endpoint, review the [central architecture reference](../architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md), decide ownership and business state transitions, reuse the existing `requireAuth`/`requireRole` middleware and API response convention, and update this document with the actual method/path/request/response after implementation.
+
+## Phase 5 Step 1 — donor dashboard
+
+`GET /api/donors/dashboard` — requires valid Bearer JWT, live server session and `DONOR` role. The donor's ID is **always** taken from the server-authenticated user, not a query/body parameter. Response:
+
+```json
+{
+  "data": {
+    "stats": {"total": 0, "available": 0, "allocated": 0, "completed": 0},
+    "actions": [],
+    "recentActivity": []
+  }
+}
+```
+
+Actions are objects with `id`, `kind` (COMPLETE_DETAILS, AWAITING_REVIEW, SAFE_USE_DEADLINE, MISSING_DEADLINE or VERIFICATION_INFO), `title`, nullable `donationId`, and nullable ISO `dueAt`. Activity objects contain `id`, `donationId`, `donationTitle`, `type` and ISO `occurredAt`. Counts include all donor-owned listings for total; available requires status AVAILABLE and future/non-null safe-use time; allocated/completed count their corresponding persisted statuses. Up to 15 candidate actions (plus an optional verification action) and 10 recorded events are returned. There are **no** donation write endpoints or allocation/rescue APIs in Step 1.

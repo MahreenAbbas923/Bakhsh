@@ -4,6 +4,8 @@ import {PrismaUserRepository} from './infrastructure/database/repositories/Prism
 import {PrismaAuthRepository} from './infrastructure/database/repositories/PrismaAuthRepository.js';
 import {PrismaAuthorizationRepository} from './infrastructure/database/repositories/PrismaAuthorizationRepository.js';
 import {PrismaProfileRepository} from './infrastructure/database/repositories/PrismaProfileRepository.js';
+import {PrismaDonorDashboardRepository} from './infrastructure/database/repositories/PrismaDonorDashboardRepository.js';
+import {GetDonorDashboard} from './application/use-cases/GetDonorDashboard.js';
 import {PrismaVerificationRepository} from './infrastructure/database/repositories/PrismaVerificationRepository.js';
 import {LocalVerificationStorage} from './infrastructure/files/LocalVerificationStorage.js';
 import {ManageProfiles} from './application/use-cases/ManageProfiles.js';
@@ -25,6 +27,7 @@ const sink=env.NODE_ENV==='development'?new DevResetLinkSink(env.FRONTEND_URL):n
 const app=createApp(env,{
  registerUser:new RegisterUser(users),sessions,tokens,
  authorization:new AuthorizeResources(new PrismaAuthorizationRepository()),
+ donorDashboard:new GetDonorDashboard(new PrismaDonorDashboardRepository()),
  profiles:new ManageProfiles(new PrismaProfileRepository()),
  verification:new ManageVerification(new PrismaVerificationRepository(),new LocalVerificationStorage()),
  auth:{

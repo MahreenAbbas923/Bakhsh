@@ -1,4 +1,6 @@
 import {Router} from 'express';
+import {donorDashboardController} from '../controllers/donorDashboardController.js';
+import type {GetDonorDashboard} from '../../application/use-cases/GetDonorDashboard.js';
 import multer from 'multer';
 import {profileController} from '../controllers/profileController.js';
 import {verificationController} from '../controllers/verificationController.js';
@@ -16,7 +18,7 @@ import type {RegisterUser} from '../../application/use-cases/RegisterUser.js';
 import type {AuthorizeResources} from '../../application/use-cases/AuthorizeResources.js';
 import type {AuthRepository} from '../../domain/repositories/AuthRepository.js';
 import type {TokenIssuer} from '../../application/interfaces/TokenIssuer.js';
-export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification}
+export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification;donorDashboard?:GetDonorDashboard}
 export function createApiRouter(deps?:RouteDependencies){
  const router=Router();
  router.get('/health',healthController);
@@ -46,6 +48,9 @@ export function createApiRouter(deps?:RouteDependencies){
     router.post('/verifications/me/documents',auth,requireRole('DONOR','NGO','VOLUNTEER'),documentUpload.single('document'),v.upload);
     router.get('/verifications/:id/documents/:documentId',auth,v.download);
     router.get('/admin/verifications/:id',auth,requireRole('ADMIN'),v.adminDetails);
+   }
+   if(deps.donorDashboard){
+    router.get('/donors/dashboard',auth,requireRole('DONOR'),donorDashboardController(deps.donorDashboard));
    }
    if(deps.authorization){
     const c=authorizationController(deps.authorization);

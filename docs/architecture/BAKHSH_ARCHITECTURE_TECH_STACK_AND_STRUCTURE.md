@@ -3,7 +3,7 @@
 **Status:** Central architecture reference for the existing Bakhsh repository and future design reviews  
 **Reviewed:** 2026-12-16  
 **Repository:** `MahreenAbbas923/Bakhsh`  
-**Implementation snapshot:** Phase 4 completed; Phase 5 data models and business workflows **not implemented**  
+**Implementation snapshot:** Phase 4 completed; Phase 5 Step 1 donor dashboard read model implemented. Other Phase 5 modules not implemented.  
 **Existing architecture foundation:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 > **Reading rule:** Before making a feature, schema, API, dependency or deployment change, consult this document, the current Prisma schema, and the related API/database documentation. A design proposal in this document is not automatically an implemented capability or approval to alter the architecture.
@@ -17,7 +17,7 @@
 - **VOLUNTEER:** Participants responsible for permitted collection and delivery tasks.
 - **ADMIN:** Controlled administrative account for verification review and other explicitly authorized operations.
 
-**Product direction (not yet delivered):** Donation listing, recipient matching, allocation of quantities, volunteer collection/delivery, food safety and traceability, and potentially in-app notifications. These are **Phase 5+ objectives**, not current working endpoints.
+**Product direction (not yet delivered):** Donation creation/editing, recipient matching, reservation/allocation, collection/delivery, food safety/traceability, and possibly in-app notifications. Phase 5 Step 1 adds only a donor dashboard read endpoint and minimal donation/event persistence; operational donation workflows remain future objectives.
 
 **Currently working (Phase 4):** Public registration for DONOR/NGO/VOLUNTEER, organization or individual donor registration, JWT login/logout, current-user lookup, password recovery in development, role and ownership checks, editable profiles, administrator verification decisions, submission history and secure local verification-document access. Administrator creation uses a one-time CLI bootstrap, **not** a public registration role.
 
@@ -111,6 +111,7 @@ Bakhsh/
 │       ├── context/AuthContext.tsx
 │       ├── features/
 │       │   ├── authentication/   # register, login, reset, account, workspace
+│       │   ├── donor/            # Phase 5 Step 1 donor dashboard
 │       │   ├── home/             # landing and 404
 │       │   ├── profiles/         # donor, NGO, volunteer, admin profile pages
 │       │   └── verification/     # submission, status and admin review screens
@@ -130,7 +131,7 @@ Bakhsh/
 │   ├── prisma/
 │   │   ├── schema.prisma
 │   │   ├── seed.ts
-│   │   └── migrations/         # five sequential Phase 1–4 migrations
+│   │   └── migrations/         # five Phase 1–4 migrations + donor dashboard
 │   ├── src/
 │   │   ├── presentation/
 │   │   │   ├── routes/api.ts
@@ -169,7 +170,7 @@ Bakhsh/
 └── README.md
 ```
 
-**Not currently present:** `frontend/src/features/donations`, `matching`, `allocations`, `rescue`, or separate `donor`/`ngo`/`volunteer`/`administrator` feature directories; `frontend/src/components`, `hooks`, `schemas`, `types`, `utils`, `constants`; `backend/src/shared`; any Phase 5 Prisma model. Existing role-specific pages are intentionally grouped in `features/profiles`. Such directories may be created **when used** in a future task, without moving working Phase 4 components.
+**Not currently present:** `frontend/src/features/donations`, `matching`, `allocations`, `rescue`, or separate `ngo`/`volunteer`/`administrator` feature directories; `frontend/src/components`, `hooks`, `schemas`, `types`, `utils`, `constants`; `backend/src/shared`; Phase 5 operational modules except the donor dashboard. Existing role-specific pages are intentionally grouped in `features/profiles`. Such directories may be created **when used** in a future task, without moving working Phase 4 components.
 
 ## 5. Phase 4 integration: identity, security, API and UI
 
@@ -214,7 +215,7 @@ Bakhsh/
 
 ## 6. Current database models: implemented vs proposed
 
-**The only models currently declared in `backend/prisma/schema.prisma`:**
+**Current models declared in `backend/prisma/schema.prisma`:**
 
 | Prisma model | Persisted table | Current role |
 |---|---|---|
@@ -228,18 +229,21 @@ Bakhsh/
 | `VerificationDocument` | `verification_documents` | Private-file metadata |
 | `AuthSession` | `auth_sessions` | Signed token session expiry and revocation |
 | `PasswordResetToken` | `password_reset_tokens` | Hashed single-use recovery tokens |
+| `Donation` | `donations` | Phase 5 Step 1 minimal donor-owned listing snapshot (not a full operational listing) |
+| `DonationEvent` | `donation_events` | Persisted, immutable-by-API donation history for dashboard activity |
 
-There are **no** `Donation`, `FoodSafetyPassport`, `Allocation`, `RescueMission`, or `Notification` Prisma models, migrations, or REST routes yet. Do not assume an ORM relation or table exists solely because it appears in a product plan.
+A minimal `Donation` and `DonationEvent` schema now exists for the donor dashboard. **No** `FoodSafetyPassport`, `Allocation`, `RescueMission`, or `Notification` Prisma models or REST APIs exist. There is no donation create/update/publish/cancel API in Step 1. Do not infer full operational capability from the dashboard persistence schema.
 
 **Key existing relationships:** `User → Role` many-to-one; `User → Organization` one-to-many by owner; `User → VolunteerProfile` zero-or-one; `Verification → User OR Organization` exactly one subject enforced in initial SQL migration; `Verification → VerificationAudit`, `VerificationSubmissionEvent`, `VerificationDocument` one-to-many; `User → AuthSession/PasswordResetToken` one-to-many. Retain the existing UUID IDs, uniqueness, foreign keys, index choices and deletion semantics. See [database design](../database/DATABASE_DESIGN.md) and migrations for authoritative definitions.
 
-## 7. Phase 5 conceptual model boundaries — **NOT implemented**
+## 7. Phase 5 conceptual model boundaries — operational workflows **NOT implemented**
 
 Keep these responsibilities separate when proposing future schema changes:
 
 | Proposed concept | Distinct responsibility | Candidate relationship to consider (not yet approved) |
 |---|---|---|
-| **Donation** | Original surplus-food listing, food quantity, source, pickup location/window, availability/expiry | Created by a donor `User`, possibly on behalf of that user's donor `Organization`; one listing may later have several allocations |
+| **Donation** | Original surplus-food listing, later food quantity, source, pickup location/window, availability/expiry | **Implemented minimal dashboard fields**: donor `User`, title, status, optional safe-use deadline, timestamps. Organization association, quantity and full listing content remain undecided and unimplemented |
+| **DonationEvent** | Persisted donation lifecycle event for accurate recent activity | **Implemented minimal** event-to-donation and actor-to-user references; event writers for future donation actions are not implemented |
 | **FoodSafetyPassport** | Food-specific handling, storage, preparation, safe-use and traceability details | Linked to a `Donation` and possibly to separate batches; exact multiplicity **undecided** |
 | **Allocation** | Quantity reserved/assigned from a particular donation to a recipient | References a `Donation` and an NGO `Organization`; one donation may have multiple allocations |
 | **RescueMission** | Operational pickup, volunteer assignment, handover, transport and delivery proof | Links delivery activity to one or more allocations and an assigned `VOLUNTEER` `User`; **one-to-one vs consolidated missions undecided** |
@@ -262,7 +266,7 @@ User (all roles) ── already has ──> profiles / verification / auth sessi
 Notification ── OPTIONAL FUTURE CONCEPT, NOT IMPLEMENTED
 ```
 
-**Separation is mandatory:** No large combined Donation/Allocation/Mission/Passport table. A donation represents listed food; an allocation reserves part of it; a rescue mission records operations; the passport records food details and traceability. A donor may own several listings; each listing may require multiple partial allocations. **These are intended business distinctions, not an approval for any particular set of database foreign keys.**
+**Separation is mandatory:** No large combined Donation/Allocation/Mission/Passport table. The minimal current Donation schema is not a substitute for an Allocation or RescueMission. A donation represents listed food; an allocation reserves part of it; a rescue mission records operations; the passport records food details and traceability. A donor may own several listings; each listing may require multiple partial allocations. **These are intended business distinctions, not an approval for any particular set of database foreign keys.**
 
 **Concurrency principle already documented in `ARCHITECTURE.md`:** Never allocate beyond availability, even under concurrent requests. Use a database transaction plus atomic conditional update/locking and tests. Existing `domain/services/donationRules.ts` has initial pure guard functions; it is not a full reservation engine.
 
@@ -321,7 +325,7 @@ Developer laptop setup details are in [DEVELOPMENT_SETUP.md](../setup/DEVELOPMEN
 9. **Retention/operations:** Audit retention, account deletion/anonymization, donated-food traceability retention, document malware scanning and backup policy.
 10. **Historical documentation:** Keep existing `ARCHITECTURE.md` for its valid modular-monolith and concurrency principles, while using this file as the comprehensive central reference. Review any future functional or dependency change explicitly.
 
-**No Phase 5 schema, migration, route, view, dependency, external service, or authentication mechanism is created by this documentation task.**
+**Phase 5 Step 1 decision:** The donor dashboard specifically requires persisted counts and events, so a minimal donor-owned Donation status snapshot and DonationEvent append-only-by-API history are included. This does **not** approve allocations, passports, missions or creation APIs. Existing auth and migration history remain unchanged.
 
 ## 11. Documentation maintenance contract
 
@@ -333,3 +337,13 @@ Developer laptop setup details are in [DEVELOPMENT_SETUP.md](../setup/DEVELOPMEN
 - **Tests and acceptance:** `backend/tests/`, `frontend/src/**/*.test.ts(x)`, `e2e/`, GitHub Actions; `docs/setup/PHASE4_ACCEPTANCE_REPORT.md` records the prior Phase 4 acceptance.
 
 **Change process:** Inspect current source → identify existing contracts → propose and approve architectural/relationship/security changes → implement the smallest compatible change → add tests and migration where required → update architecture, database and API docs together → run CI. Never silently rewrite working Phase 4 behavior to satisfy a hypothetical Phase 5 folder tree.
+
+## 12. Phase 5 Step 1 — donor dashboard implementation
+
+**Read-only endpoint:** `GET /api/donors/dashboard`. Protected by the existing JWT/session middleware and `requireRole('DONOR')`. Donor identity is taken exclusively from the trusted authenticated request context. Implementation follows presentation `donorDashboardController` → application `GetDonorDashboard` → domain `DonorDashboardRepository` → infrastructure `PrismaDonorDashboardRepository` → PostgreSQL. The frontend route is `/workspace/donor`, under `frontend/src/features/donor/`, using the existing API client and role guard.
+
+**New Prisma models:** `Donation` (`donations`, owned by User via `donorId`) and `DonationEvent` (`donation_events`, linked to Donation and actor User). Initial status enum: `DRAFT`, `PENDING_REVIEW`, `AVAILABLE`, `ALLOCATED`, `COMPLETED`, `CANCELLED`, `REJECTED`, `EXPIRED`. Event enum: `CREATED`, `UPDATED`, `PUBLISHED`, `ALLOCATED`, `COMPLETED`, `CANCELLED`. **These are provisional read-model states, not an approved allocation/rescue state machine.** The dashboard uses real event rows, never synthesizes transitions from timestamps.
+
+**Counts:** total = all donor-owned listings (including cancelled/rejected/expired); available = `AVAILABLE` with `safeUseBy > now`; allocated = status `ALLOCATED`; completed = status `COMPLETED`. Donor-owned draft/pending-review records, available records with a missing deadline, and available records with a future deadline within 24 hours can appear as pending actions, along with an existing `NEEDS_INFO` verification request. A verified snapshot is read in a repeatable-read transaction. All action/event sections are limited to recent/candidate records; statistics cover all records.
+
+**Not in this step:** any Donation write endpoint, user-facing donation management page, automated lifecycle transition, recipient matching, real Allocation/RescueMission entity, or external messaging. Do not add fake donation entries, empty-page “Create donation” links, or unearned activity. A future step must add authoritative event writers and enforce transition/quantity constraints atomically.

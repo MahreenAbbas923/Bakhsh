@@ -42,3 +42,7 @@ See [Phase 4 acceptance report](docs/setup/PHASE4_ACCEPTANCE_REPORT.md) for actu
 ## Feature status
 
 **Implemented:** Phase 4 registration, authentication, role authorization, profiles, verification and private document management. **Not yet implemented:** Donation, Allocation, FoodSafetyPassport, RescueMission, Notification or recipient-matching persistence and APIs. The Phase 5 conceptual distinctions and open decisions are in the central architecture document; creating it did not add business code, tables or routes.
+
+## Phase 5 Step 1 — Donor dashboard
+
+The donor-only read view at `/workspace/donor` calls `GET /api/donors/dashboard`. Database counts and actions come exclusively from donor-owned `Donation` records, while recent activity uses stored `DonationEvent` rows. Newly registered donors have zero metrics/empty activity until donation creation is implemented in a later step. This step adds two minimal Prisma models and their additive migration; it does not add donation management or allocation/rescue endpoints. See the [architecture reference](docs/architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md) and [database design](docs/database/DATABASE_DESIGN.md).
