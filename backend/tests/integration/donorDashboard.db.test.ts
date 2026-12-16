@@ -26,7 +26,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Donor dashboard HTTP and PostgreSQL 
  const expired=new Date(Date.now()-60*60*1000);
  const records:{id:string;donorId:string}[]=[];
  const eventIds:string[]=[];
- const makeDonation=async(donorId:string,status:'DRAFT'|'PENDING_REVIEW'|'AVAILABLE'|'ALLOCATED'|'COMPLETED'|'CANCELLED'|'REJECTED'|'EXPIRED',safeUseBy:Date|null=null,title=status)=>{
+ const makeDonation=async(donorId:string,status:'DRAFT'|'PENDING_REVIEW'|'AVAILABLE'|'ALLOCATED'|'COMPLETED'|'CANCELLED'|'REJECTED'|'EXPIRED',safeUseBy:Date|null=null,title:string=status)=>{
   const d=await prisma.donation.create({data:{donorId,status,title,safeUseBy}});
   records.push({id:d.id,donorId});
   return d;
