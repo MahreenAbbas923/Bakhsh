@@ -21,7 +21,7 @@ test('donor can save, reopen and edit a private food-details draft without publi
  await page.getByLabel(/food name/i).fill('Fresh rice and vegetables');
  await page.getByLabel(/description/i).fill('Prepared and ready');
  await page.getByLabel(/quantity/i).fill('12.5');
- await page.getByLabel(/allergens/i).fill('Wheat, Soy');
+ await page.getByLabel('Allergens (comma-separated)').fill('Wheat, Soy');
  await page.getByLabel(/food image/i).setInputFiles({name:'food.png',mimeType:'image/png',buffer:image});
  await expect(page.getByAltText('Selected food preview')).toBeVisible();
  await page.getByRole('button',{name:'Save draft',exact:true}).click();
