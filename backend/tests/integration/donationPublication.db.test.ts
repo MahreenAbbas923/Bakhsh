@@ -39,7 +39,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Donation publish & matching eligibil
   pickupContactPerson:'Coordinator',pickupContactPhone:'+923001234567',
   ...overrides,
  });
- const create=async(donorId=donor,overrides:Prisma.DonationUncheckedCreateInput={donorId,title:'Ready donation'})=>
+ const create=async(donorId=donor,overrides:Partial<Prisma.DonationUncheckedCreateInput>={})=>
   prisma.donation.create({data:ready(donorId,overrides)});
  const get=(user:string,id:string)=>request(app).get(`/api/donations/${id}/publication-check`).set('Authorization',bearer.get(user)!);
  const post=(user:string,id:string)=>request(app).post(`/api/donations/${id}/publish`).set('Authorization',bearer.get(user)!).send({});
