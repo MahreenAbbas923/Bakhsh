@@ -3,7 +3,7 @@ import type { RoleName } from '../../domain/enums/role.js';
 import type { AuthRepository } from '../../domain/repositories/AuthRepository.js';
 import type { TokenIssuer } from '../../application/interfaces/TokenIssuer.js';
 export interface AuthenticatedUser { id:string; role:RoleName; sessionId:string; }
-declare global { namespace Express { interface Request { authUser?: AuthenticatedUser } } }
+declare module 'express-serve-static-core' { interface Request { authUser?: AuthenticatedUser } }
 export const requireAuth=(tokens:TokenIssuer,sessions:AuthRepository):RequestHandler=>async(req,res,next)=>{
  const token=req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
  if(!token){res.status(401).json({error:{code:'UNAUTHORIZED',message:'Authentication required'}});return;}
