@@ -1,0 +1,11 @@
+import { loadEnv } from './config/env.js';
+import { createApp } from './app.js';
+import { PrismaUserRepository } from './infrastructure/database/repositories/PrismaUserRepository.js';
+import { RegisterUser } from './application/use-cases/RegisterUser.js';
+import { prisma } from './infrastructure/database/prisma/client.js';
+const env=loadEnv();
+const registerUser=new RegisterUser(new PrismaUserRepository());
+const app=createApp(env,{registerUser});
+const server=app.listen(env.PORT,()=>console.log(`Bakhsh API listening on http://localhost:${env.PORT}`));
+const stop=()=>server.close(()=>{void prisma.$disconnect().finally(()=>process.exit(0));});
+process.on('SIGINT',stop);process.on('SIGTERM',stop);

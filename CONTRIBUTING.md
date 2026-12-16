@@ -1,0 +1,3 @@
+# Contributing to Bakhsh
+
+Prefer short feature branches and pull requests into main. Keep changes reviewable; do not commit secrets, personal information, database exports or build outputs. Run npm run typecheck, npm run lint, npm run test, npm run build, and npm run format:check before merging. Use TypeScript strict mode and Prettier. Domain contains pure business rules and contracts, application coordinates workflows, presentation handles HTTP, and infrastructure owns database access. Add tests for changed features, update API docs for endpoints, and document environment variables in .env.example. Obtain explicit approval before adding any third-party services.

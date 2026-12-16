@@ -1,0 +1,4 @@
+import { Link, Outlet } from 'react-router-dom';
+export function SiteLayout() {
+  return <div className="shell"><header className="header"><Link to="/" className="brand"><span>✳ </span>bakhsh<b>.</b></Link><span className="tagline">From surplus to sustenance</span><nav aria-label="Primary"><a href="#how-it-works">How it works</a><a href="#mission">Our mission</a></nav></header><main><Outlet/></main><footer className="footer"><strong>✳ bakhsh.</strong><p>Good food belongs on a plate, not in a landfill.</p><small>© {new Date().getFullYear()} Bakhsh. Building a kinder food system.</small></footer></div>;
+}
