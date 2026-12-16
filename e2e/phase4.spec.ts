@@ -96,7 +96,7 @@ test.describe('Phase 4 real-browser acceptance',()=>{
   await expect(reviews.first()).toBeVisible();
   await reviews.first().click();
   await expect(page.getByRole('heading',{name:/review submission/i})).toBeVisible();
-  await page.getByLabel('Decision').selectOption('APPROVED');
+  await page.getByRole('combobox',{name:'Decision',exact:true}).selectOption('APPROVED');
   await page.getByLabel('Decision reason').fill('Administrator checked supplied documents');
   await page.getByRole('button',{name:/record decision/i}).click();
   await expect(page.getByText('Decision saved with an audit record.')).toBeVisible();
