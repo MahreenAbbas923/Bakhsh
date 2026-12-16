@@ -4,13 +4,14 @@ import {prisma} from '../../src/infrastructure/database/prisma/client.js';
 import {PrismaProfileRepository} from '../../src/infrastructure/database/repositories/PrismaProfileRepository.js';
 import {PrismaVerificationRepository} from '../../src/infrastructure/database/repositories/PrismaVerificationRepository.js';
 import {PrismaAuthorizationRepository} from '../../src/infrastructure/database/repositories/PrismaAuthorizationRepository.js';
-const donorId=randomUUID(),ngoId=randomUUID(),adminId=randomUUID(),orgId=randomUUID();
+const donorId=randomUUID(),ngoId=randomUUID(),adminId=randomUUID(),volunteerId=randomUUID(),orgId=randomUUID();
 const verificationIds:string[]=[];
 describe.skipIf(!process.env.DATABASE_URL)('PostgreSQL profile and verification integration',()=>{
  beforeAll(async()=>{
-  for(const [id,role] of [[donorId,'DONOR'],[ngoId,'NGO'],[adminId,'ADMIN']] as const){
+  for(const [id,role] of [[donorId,'DONOR'],[ngoId,'NGO'],[adminId,'ADMIN'],[volunteerId,'VOLUNTEER']] as const){
    await prisma.user.create({data:{id,email:`test-${id}@bakhsh.invalid`,fullName:'Database Test',phone:'+923001234567',passwordHash:'not-a-real-password',role:{connect:{name:role}}}});
   }
+  await prisma.volunteerProfile.create({data:{userId:volunteerId}});
   await prisma.organization.create({data:{id:orgId,name:'Test Receiving NGO',type:'NGO',contactPerson:'Test Contact',contactPhone:'+923001234567',city:'Islamabad',ownerId:ngoId}});
  });
  afterAll(async()=>{
@@ -20,8 +21,9 @@ describe.skipIf(!process.env.DATABASE_URL)('PostgreSQL profile and verification 
    await prisma.verificationSubmissionEvent.deleteMany({where:{verificationId:{in:verificationIds}}});
    await prisma.verification.deleteMany({where:{id:{in:verificationIds}}});
   }
+  await prisma.volunteerProfile.deleteMany({where:{userId:volunteerId}});
   await prisma.organization.deleteMany({where:{id:orgId}});
-  await prisma.user.deleteMany({where:{id:{in:[donorId,ngoId,adminId]}}});
+  await prisma.user.deleteMany({where:{id:{in:[donorId,ngoId,adminId,volunteerId]}}});
   await prisma.$disconnect();
  });
  it('updates registered user fields without modifying role or credentials',async()=>{
@@ -39,6 +41,14 @@ describe.skipIf(!process.env.DATABASE_URL)('PostgreSQL profile and verification 
   const unchanged=await prisma.organization.findUniqueOrThrow({where:{id:orgId}});
   expect(unchanged.ownerId).toBe(ngoId);expect(unchanged.type).toBe('NGO');
   expect(await repo.update(donorId,'DONOR',{organization:{name:'Unauthorized'}})).toBeNull();
+ });
+ it('allows updating volunteer details without changing unrelated User fields',async()=>{
+  const repository=new PrismaProfileRepository();
+  const result=await repository.update(volunteerId,'VOLUNTEER',{volunteer:{availability:true,vehicleType:'Bicycle'}});
+  expect(result?.volunteer?.availability).toBe(true);
+  expect(result?.volunteer?.vehicleType).toBe('Bicycle');
+  const current=await prisma.user.findUniqueOrThrow({where:{id:volunteerId},include:{role:true}});
+  expect(current.role.name).toBe('VOLUNTEER');
  });
  it('persists submissions, reviewer decisions and resubmission history',async()=>{
   const v=new PrismaVerificationRepository(),admin=new PrismaAuthorizationRepository();

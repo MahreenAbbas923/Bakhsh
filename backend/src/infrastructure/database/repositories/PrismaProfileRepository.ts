@@ -19,8 +19,13 @@ export class PrismaProfileRepository implements ProfileRepository {
   try{
    await prisma.$transaction(async tx=>{
     const {organization,volunteer,...userChanges}=changes;
-    const user=await tx.user.updateMany({where:{id:userId,isActive:true,role:{name:role}},data:userChanges});
-    if(user.count!==1)throw new Error('STALE_USER');
+    // Validate the authenticated account even if the request changes only nested profile fields.
+    const account=await tx.user.findFirst({where:{id:userId,isActive:true,role:{name:role}},select:{id:true}});
+    if(!account)throw new Error('STALE_USER');
+    if(Object.keys(userChanges).length>0){
+     const user=await tx.user.updateMany({where:{id:userId,isActive:true,role:{name:role}},data:userChanges});
+     if(user.count!==1)throw new Error('STALE_USER');
+    }
     if(organization){
      const updated=await tx.organization.updateMany({where:{ownerId:userId,type:role==='NGO'?'NGO':'DONOR'},data:organization});
      if(updated.count!==1)throw new Error('STALE_ORGANIZATION');
