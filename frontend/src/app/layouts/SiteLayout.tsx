@@ -1,4 +1,4 @@
 import { Link, Outlet } from 'react-router-dom';
-export function SiteLayout() {
-  return <div className="shell"><header className="header"><Link to="/" className="brand"><span>✳ </span>bakhsh<b>.</b></Link><span className="tagline">From surplus to sustenance</span><nav aria-label="Primary"><a href="#how-it-works">How it works</a><a href="#mission">Our mission</a></nav></header><main><Outlet/></main><footer className="footer"><strong>✳ bakhsh.</strong><p>Good food belongs on a plate, not in a landfill.</p><small>© {new Date().getFullYear()} Bakhsh. Building a kinder food system.</small></footer></div>;
+export function SiteLayout(){
+ return <div className="site-shell"><header className="header"><Link to="/" className="brand"><span className="brand-symbol">✳</span> bakhsh<span className="brand-dot">.</span></Link><span className="header-note">From surplus to sustenance</span><nav aria-label="Primary"><Link to="/">Home</Link><Link to="/register">Join Bakhsh</Link></nav></header><main><Outlet/></main><footer className="footer"><div className="brand">✳ bakhsh<span className="brand-dot">.</span></div><p>Good food belongs on a plate, not in a landfill.</p><small>© {new Date().getFullYear()} Bakhsh. Building the foundation for a kinder food system.</small></footer></div>;
 }

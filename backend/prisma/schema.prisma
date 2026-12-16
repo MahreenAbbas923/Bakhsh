@@ -32,6 +32,7 @@ model User {
   email            String            @unique @db.VarChar(254)
   passwordHash     String            @map("password_hash") @db.VarChar(255)
   fullName         String            @map("full_name") @db.VarChar(120)
+  phone            String            @db.VarChar(16)
   roleId           String            @map("role_id") @db.Uuid
   role             Role              @relation(fields:[roleId], references:[id],onDelete:Restrict)
   isActive         Boolean           @default(true) @map("is_active")
@@ -45,20 +46,23 @@ model User {
   @@map("users")
 }
 model Organization {
-  id            String             @id @default(uuid()) @db.Uuid
-  name          String             @db.VarChar(160)
-  type          OrganizationType
-  description   String?            @db.Text
-  contactPhone  String?            @map("contact_phone") @db.VarChar(30)
-  address       String?            @db.Text
-  latitude      Decimal?           @db.Decimal(9,6)
-  longitude     Decimal?           @db.Decimal(9,6)
-  capacityKg    Decimal?           @map("capacity_kg") @db.Decimal(10,2)
-  ownerId       String             @map("owner_id") @db.Uuid
-  owner         User               @relation("OrganizationOwner",fields:[ownerId],references:[id],onDelete:Restrict)
-  verifications Verification[]
-  createdAt     DateTime           @default(now()) @map("created_at")
-  updatedAt     DateTime           @updatedAt @map("updated_at")
+  id                 String             @id @default(uuid()) @db.Uuid
+  name               String             @db.VarChar(160)
+  type               OrganizationType
+  description        String?            @db.Text
+  contactPhone       String             @map("contact_phone") @db.VarChar(16)
+  contactPerson      String             @map("contact_person") @db.VarChar(120)
+  city               String             @db.VarChar(100)
+  registrationNumber String?            @map("registration_number") @db.VarChar(100)
+  address            String?            @db.Text
+  latitude           Decimal?           @db.Decimal(9,6)
+  longitude          Decimal?           @db.Decimal(9,6)
+  capacityKg         Decimal?           @map("capacity_kg") @db.Decimal(10,2)
+  ownerId            String             @map("owner_id") @db.Uuid
+  owner              User               @relation("OrganizationOwner",fields:[ownerId],references:[id],onDelete:Restrict)
+  verifications      Verification[]
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
   @@index([ownerId])
   @@map("organizations")
 }
