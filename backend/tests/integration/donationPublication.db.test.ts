@@ -83,7 +83,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Donation publish & matching eligibil
   })).status).toBe(404);
  });
  it('rejects missing food data, safety declaration and pickup details with no status change',async()=>{
-  for(const change of [{foodCategory:null},{quantity:null},{handlingDeclaredAt:null},{pickupLocation:null},{allergenDisclosure:'UNKNOWN' as const},{pickupEndAt:future(55)}]){
+  for(const change of [{foodCategory:null},{quantity:null},{handlingDeclaredAt:null},{pickupLocation:null},{allergenDisclosure:'UNKNOWN' as const},{preparedAt:future(-3),pickupStartAt:future(-2),pickupEndAt:future(-1)}]){
    const d=await create(donor,change as Prisma.DonationUncheckedCreateInput);
    const res=await post(donor,d.id);
    expect(res.status).toBe(409);
@@ -91,20 +91,16 @@ describe.skipIf(!process.env.DATABASE_URL)('Donation publish & matching eligibil
    expect(await publicationRepository.isMatchingEligible(d.id,new Date())).toBe(false);
   }
  });
- it('rejects expired deadline and invalid ordering without making donation discoverable',async()=>{
+ it('rejects expired deadlines and pickup windows without making donation discoverable',async()=>{
   for(const change of [
-   {safeUseBy:future(-2),pickupEndAt:future(-3),pickupStartAt:future(-4)},
-   {safeUseBy:future(-2),preparedAt:future(-1)},
+   {preparedAt:future(-6),safeUseBy:future(-2),pickupStartAt:future(-4),pickupEndAt:future(-3)},
+   {preparedAt:future(-10),safeUseBy:future(-2),pickupStartAt:future(-8),pickupEndAt:future(-4)},
   ]){
-   // Invalid ordering may violate the database check: fail closed before publish.
-   try{
-    const d=await create(donor,change as Prisma.DonationUncheckedCreateInput);
-    expect((await post(donor,d.id)).status).toBe(409);
-    expect(await publicationRepository.isMatchingEligible(d.id,new Date())).toBe(false);
-   }catch(error){
-    if(!(error instanceof Prisma.PrismaClientKnownRequestError))throw error;
-    expect(error.code).toBe('P2004');
-   }
+   // These rows obey SQL ordering constraints but are now expired.
+   // Impossible ordering is separately rejected at the domain and database layers.
+   const d=await create(donor,change);
+   expect((await post(donor,d.id)).status).toBe(409);
+   expect(await publicationRepository.isMatchingEligible(d.id,new Date())).toBe(false);
   }
  });
  it('cannot publish another donor draft, publish unauthenticated or as NGO',async()=>{
@@ -136,7 +132,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Donation publish & matching eligibil
    const d=await create(donor,{status} as Prisma.DonationUncheckedCreateInput);
    expect((await post(donor,d.id)).status).toBe(409);
    expect(await publicationRepository.isMatchingEligible(d.id,new Date())).toBe(false);
-   expect((await request(app).patch(`/api/donations/${d.id}/food-details`).set('Authorization',bearer.get(donor)!).send({})).status).toBe(400);
+   expect((await request(app).patch(`/api/donations/${d.id}/food-details`).set('Authorization',bearer.get(donor)!).send({
+    foodName:'Attempted edit',foodCategory:'COOKED_MEALS',description:null,
+    quantity:15,unit:'PORTIONS',dietaryType:'VEGETARIAN',dietaryDetails:null,
+    allergens:[],allergenDisclosure:'NONE_KNOWN',
+   })).status).toBe(404);
    expect((await prisma.donation.findUniqueOrThrow({where:{id:d.id}})).status).toBe(status);
   }
  });
