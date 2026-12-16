@@ -132,3 +132,16 @@ Reused statuses are DRAFT, PENDING_REVIEW, AVAILABLE, ALLOCATED, COMPLETED, CANC
 Publication requires all existing Food Details/Safety/Pickup validators to be satisfied **again against persisted data**, a future safe-use deadline, coherent pickup window, an active verified donor, and an explicit `allergenDisclosure` of DECLARED (named allergens) or NONE_KNOWN (none listed). NULL/UNKNOWN is not eligible. DONOR organization verification uses existing organization-subject approval, otherwise individual user-subject approval. The backend protects against duplicate concurrent publish requests with a locked row and atomic event creation.
 
 **Future matching service interface:** `DonationPublicationRepository.isMatchingEligible(donationId, now)`, used only inside backend infrastructure/application code (no public matching endpoint). It must be re-evaluated on matching requests; merely having AVAILABLE status is insufficient. See [architecture](../architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md).
+
+## Phase 5 Step 5 — donor donation management
+
+All paths require existing Bearer JWT, active session and DONOR role. Owner derives solely from the trusted authenticated user; a different donor receives 404.
+
+| Method | Path | Response | Notes |
+|---|---|---|---|
+| GET | `/api/donations/mine?status=ALL&search=&limit=20&offset=0` | 200 `{data:{items,total}}` | Owner-only, server-side filtered & paginated; limit 1–50 |
+| GET | `/api/donations/:id/details` | 200 `{data:DonationManagementDetail}` | Owned Donation, real events, cancellation and capability flags |
+| POST | `/api/donations/:id/cancel` | 200 `{data:DonationManagementDetail}` | Strict payload `{"reason":"Food is no longer available"}`; only DRAFT/AVAILABLE; 409 otherwise |
+| GET | `/api/donations/:id/passport` | 200 `{data:FoodSafetyPassport}` | Owner-only, stored publication snapshot, actual publication/cancellation activity |
+
+A Food Safety Passport is created in the publishing transaction, with donor identity at publication, food/safety/pickup declarations, and an explicit non-certification indicator. The passport remains immutable after cancellation and never invents pickup/delivery/recipient confirmation. Previously published records without such a snapshot correctly return 404. Allocation/delivery sections return `available:false` and empty records because those modules do not yet exist; **there are no recipient confirmation or issue-report endpoints at this stage**. A future recipient interface must be authorized against a real Allocation/NGO relationship.

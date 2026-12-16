@@ -280,6 +280,9 @@ model Donation {
  safeUseBy DateTime? @map("safe_use_by")
  createdAt DateTime @default(now()) @map("created_at")
  updatedAt DateTime @updatedAt @map("updated_at")
+ cancelledAt DateTime? @map("cancelled_at")
+ cancellationReason String? @map("cancellation_reason") @db.VarChar(500)
+ passport FoodSafetyPassport?
  events DonationEvent[]
  @@index([donorId,status,safeUseBy])
  @@index([donorId,createdAt])
@@ -295,8 +298,24 @@ model DonationEvent {
  actorId String @map("actor_id") @db.Uuid
  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
  type DonationEventType
+ reason String? @db.VarChar(500)
  occurredAt DateTime @default(now()) @map("occurred_at")
  @@index([donationId,occurredAt])
  @@index([actorId,occurredAt])
  @@map("donation_events")
+}
+
+// Immutable-on-publication statement record. Unlike a certificate, this is only a
+// record of donor declarations at the moment of publication.
+model FoodSafetyPassport {
+ id String @id @default(uuid()) @db.Uuid
+ donationId String @unique @map("donation_id") @db.Uuid
+ donation Donation @relation(fields:[donationId],references:[id],onDelete:Restrict)
+ donorId String @map("donor_id") @db.Uuid
+ donorName String @map("donor_name") @db.VarChar(120)
+ submittedAt DateTime @map("submitted_at")
+ snapshot Json
+ createdAt DateTime @default(now()) @map("created_at")
+ @@index([donorId,createdAt])
+ @@map("food_safety_passports")
 }

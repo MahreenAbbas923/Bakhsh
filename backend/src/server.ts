@@ -1,4 +1,6 @@
 import {loadEnv} from './config/env.js';
+import {PrismaDonationManagementRepository} from './infrastructure/database/repositories/PrismaDonationManagementRepository.js';
+import {ManageDonorDonations} from './application/use-cases/ManageDonorDonations.js';
 import {createApp} from './app.js';
 import {PrismaUserRepository} from './infrastructure/database/repositories/PrismaUserRepository.js';
 import {PrismaAuthRepository} from './infrastructure/database/repositories/PrismaAuthRepository.js';
@@ -37,6 +39,7 @@ const app=createApp(env,{
  donationDrafts:new ManageDonationDraft(new PrismaDonationDraftRepository(),new LocalDonationImageStorage()),
  donationSchedule:new ManageDonationSchedule(new PrismaDonationDraftRepository()),
  donationPublication:new PublishDonation(new PrismaDonationPublicationRepository()),
+ donationManagement:new ManageDonorDonations(new PrismaDonationManagementRepository()),
  profiles:new ManageProfiles(new PrismaProfileRepository()),
  verification:new ManageVerification(new PrismaVerificationRepository(),new LocalVerificationStorage()),
  auth:{

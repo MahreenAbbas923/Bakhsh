@@ -52,6 +52,32 @@ export class PrismaDonationPublicationRepository implements DonationPublicationR
    if(!check.readyToPublish)throw new DomainError(check.issues.join('; ')||'Donation is incomplete',409);
    const updated=await tx.donation.updateMany({where:{id,donorId,status:'DRAFT'},data:{status:'AVAILABLE'}});
    if(updated.count!==1)throw new DomainError('Donation changed during publication',409);
+   // Capture the declarations once, inside the SAME transaction as status and event.
+   // Never reconstruct a publication-time passport from mutable current fields.
+   await tx.foodSafetyPassport.create({data:{
+    donationId:id,donorId,donorName:d.donor.fullName,submittedAt:now,
+    snapshot:{
+     schemaVersion:1,source:'DONOR_DECLARATION',independentCertification:false,
+     food:{
+      name:d.title,category:d.foodCategory,description:d.description,
+      quantity:d.quantity?.toString()??null,unit:d.unit,
+      dietaryType:d.dietaryType,dietaryDetails:d.dietaryDetails,
+      allergens:d.allergens,allergenDisclosure:d.allergenDisclosure,
+     },
+     safety:{
+      preparedAt:d.preparedAt?.toISOString()??null,safeUseBy:d.safeUseBy?.toISOString()??null,
+      storageCondition:d.storageCondition,storageDetails:d.storageDetails,
+      packagingCondition:d.packagingCondition,packagingDetails:d.packagingDetails,
+      handlingDeclaredAt:d.handlingDeclaredAt?.toISOString()??null,
+     },
+     pickup:{
+      location:d.pickupLocation,city:d.pickupCity,address:d.pickupAddress,
+      startAt:d.pickupStartAt?.toISOString()??null,endAt:d.pickupEndAt?.toISOString()??null,
+      contactPerson:d.pickupContactPerson,contactPhone:d.pickupContactPhone,
+      instructions:d.pickupInstructions,
+     },
+    },
+   }});
    await tx.donationEvent.create({data:{donationId:id,actorId:donorId,type:'PUBLISHED'}});
    const published=await tx.donation.findFirst({where:{id,donorId},include:ownerInclude});
    if(!published)throw new DomainError('Donation changed during publication',409);

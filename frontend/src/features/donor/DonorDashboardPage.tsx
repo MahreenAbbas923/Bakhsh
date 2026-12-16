@@ -32,7 +32,7 @@ export function DonorDashboardPage(){
  useEffect(()=>{let mounted=true;getDonorDashboard().then(res=>{if(mounted)setData(res.data);}).catch(err=>{if(mounted)setError(err instanceof ApiError?err.message:'Could not load dashboard. Please try again.');}).finally(()=>{if(mounted)setLoading(false);});return()=>{mounted=false;};},[]);
  return <section className="donor-dashboard">
   <div className="donor-dashboard-inner">
-   <div className="donor-dashboard-heading"><div><div className="eyebrow">DONOR WORKSPACE</div><h1>Your impact, <span>at a glance.</span></h1><p>Track recorded surplus-food donations and see what needs attention.</p></div><div className="donor-dashboard-links"><Link className="btn outline" to="/profile/donor">My profile</Link><Link className="btn outline" to="/donations/new">Create donation</Link><Link className="btn primary" to="/verification/status">Verification status</Link></div></div>
+   <div className="donor-dashboard-heading"><div><div className="eyebrow">DONOR WORKSPACE</div><h1>Your impact, <span>at a glance.</span></h1><p>Track recorded surplus-food donations and see what needs attention.</p></div><div className="donor-dashboard-links"><Link className="btn outline" to="/profile/donor">My profile</Link><Link className="btn outline" to="/donations">My donations</Link><Link className="btn outline" to="/donations/new">Create donation</Link><Link className="btn primary" to="/verification/status">Verification status</Link></div></div>
    {loading?<div role="status" className="donor-state">Loading your donation overview…</div>:
     error?<div role="alert" className="donor-state donor-state-error"><p>{error}</p><button type="button" className="btn outline" onClick={()=>void load()}>Try again</button></div>:
     data&&<>

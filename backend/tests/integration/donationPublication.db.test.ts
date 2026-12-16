@@ -55,6 +55,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Donation publish & matching eligibil
  });
  afterAll(async()=>{
   await prisma.donationEvent.deleteMany({where:{donation:{donorId:{in:ids}}}});
+  await prisma.foodSafetyPassport.deleteMany({where:{donorId:{in:ids}}});
   await prisma.donation.deleteMany({where:{donorId:{in:ids}}});
   if(verificationId){
    await prisma.verificationAudit.deleteMany({where:{verificationId}});
@@ -73,6 +74,9 @@ describe.skipIf(!process.env.DATABASE_URL)('Donation publish & matching eligibil
   expect(published.body.data).toMatchObject({status:'AVAILABLE',readyToPublish:false,matchingEligible:true});
   const db=await prisma.donation.findUniqueOrThrow({where:{id:d.id}});
   expect(db.status).toBe('AVAILABLE');
+  const passport=await prisma.foodSafetyPassport.findUniqueOrThrow({where:{donationId:d.id}});
+  expect(passport.donorId).toBe(donor);
+  expect(passport.snapshot).toMatchObject({source:'DONOR_DECLARATION',independentCertification:false});
   const events=await prisma.donationEvent.findMany({where:{donationId:d.id,type:'PUBLISHED'}});
   expect(events).toHaveLength(1);expect(events[0]?.actorId).toBe(donor);
   expect(await publicationRepository.isMatchingEligible(d.id,new Date())).toBe(true);

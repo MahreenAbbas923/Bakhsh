@@ -1,4 +1,6 @@
 import {Router} from 'express';
+import {donationManagementController} from '../controllers/donationManagementController.js';
+import type {ManageDonorDonations} from '../../application/use-cases/ManageDonorDonations.js';
 import {donationPublicationController} from '../controllers/donationPublicationController.js';
 import type {PublishDonation} from '../../application/use-cases/PublishDonation.js';
 import {donationDraftController} from '../controllers/donationDraftController.js';
@@ -24,7 +26,7 @@ import type {RegisterUser} from '../../application/use-cases/RegisterUser.js';
 import type {AuthorizeResources} from '../../application/use-cases/AuthorizeResources.js';
 import type {AuthRepository} from '../../domain/repositories/AuthRepository.js';
 import type {TokenIssuer} from '../../application/interfaces/TokenIssuer.js';
-export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification;donorDashboard?:GetDonorDashboard;donationDrafts?:ManageDonationDraft;donationSchedule?:ManageDonationSchedule;donationPublication?:PublishDonation}
+export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification;donorDashboard?:GetDonorDashboard;donationDrafts?:ManageDonationDraft;donationSchedule?:ManageDonationSchedule;donationPublication?:PublishDonation;donationManagement?:ManageDonorDonations}
 export function createApiRouter(deps?:RouteDependencies){
  const router=Router();
  router.get('/health',healthController);
@@ -54,6 +56,13 @@ export function createApiRouter(deps?:RouteDependencies){
     router.post('/verifications/me/documents',auth,requireRole('DONOR','NGO','VOLUNTEER'),documentUpload.single('document'),v.upload);
     router.get('/verifications/:id/documents/:documentId',auth,v.download);
     router.get('/admin/verifications/:id',auth,requireRole('ADMIN'),v.adminDetails);
+   }
+   if(deps.donationManagement){
+    const management=donationManagementController(deps.donationManagement);
+    router.get('/donations/mine',auth,requireRole('DONOR'),management.list);
+    router.get('/donations/:id/details',auth,requireRole('DONOR'),management.detail);
+    router.post('/donations/:id/cancel',auth,requireRole('DONOR'),management.cancel);
+    router.get('/donations/:id/passport',auth,requireRole('DONOR'),management.passport);
    }
    if(deps.donationDrafts){
     const c=donationDraftController(deps.donationDrafts);
