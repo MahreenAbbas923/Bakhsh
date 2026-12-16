@@ -2,7 +2,7 @@ import {Prisma} from '@prisma/client';
 import {prisma} from '../prisma/client.js';
 import type {ProfileRepository,CompleteProfile,ProfileChanges} from '../../../domain/repositories/ProfileRepository.js';
 import type {RoleName} from '../../../domain/enums/role.js';
-const select={role:true,organizations:{orderBy:{createdAt:'asc' as const},take:1},volunteerProfile:true};
+const select={role:true,organizations:{orderBy:{createdAt:'asc' as const},take:1},volunteerProfile:true} as const;
 export class PrismaProfileRepository implements ProfileRepository {
  async get(userId:string):Promise<CompleteProfile|null>{
   const user=await prisma.user.findFirst({where:{id:userId,isActive:true},include:select});

@@ -7,7 +7,7 @@ const detailInclude={
  documents:{orderBy:{uploadedAt:'asc' as const}},
  submissionEvents:{orderBy:{createdAt:'asc' as const}},
  auditEntries:{orderBy:{createdAt:'asc' as const}},
-};
+} as const;
 type Detailed=Prisma.VerificationGetPayload<{include:typeof detailInclude}>;
 function mapDetails(v:Detailed):VerificationDetails{
  return {
@@ -47,7 +47,7 @@ export class PrismaVerificationRepository implements VerificationRepository{
    }
    const created=await tx.verification.create({
     data:{status:'PENDING',supportingText:note,...(organization?{organizationId:organization.id}:{userId}),
-     submissionEvents:{create:{actorId:userId,notes:note}}},
+     submissionEvents:{create:{actorId:userId,notes:note}},
     },select:{id:true},
    });
    return created.id;
