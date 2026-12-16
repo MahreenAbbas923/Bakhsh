@@ -1,4 +1,4 @@
-import {useEffect,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {ApiError} from '../../services/api/client';
 import {createDonationDraft,updateDonationFoodDetails,getDonationDraft,getDonationImage,uploadDonationImage,FOOD_CATEGORIES,FOOD_UNITS,DIETARY_TYPES,type FoodCategory,type FoodUnit,type DietaryType,type FoodDetailsInput,type DonationDraft} from '../../services/api/donationDrafts';
@@ -33,6 +33,7 @@ function toInput(form:Fields):FoodDetailsInput{
 const fromDraft=(d:DonationDraft):Fields=>({foodName:d.foodName,foodCategory:d.foodCategory,description:d.description??'',quantity:String(d.quantity),unit:d.unit,dietaryType:d.dietaryType,dietaryDetails:d.dietaryDetails??'',allergens:d.allergens.join(', ')});
 export function DonationWizardPage(){
  const {id}=useParams(),navigate=useNavigate();
+ const newlyCreatedDraft=useRef<string|null>(null);
  const [form,setForm]=useState<Fields>(blank),[file,setFile]=useState<File|null>(null);
  const [draft,setDraft]=useState<DonationDraft|null>(null),[preview,setPreview]=useState<string|null>(null);
  const [loading,setLoading]=useState(!!id),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -42,7 +43,7 @@ export function DonationWizardPage(){
  const change=<K extends keyof Fields>(key:K,value:Fields[K])=>setForm(previous=>({...previous,[key]:value}));
  useEffect(()=>{
   if(!id){setForm(blank);setDraft(null);setFile(null);setSafety(emptySafety);setPickup(emptyPickup);setStep(1);setLoading(false);return;}
-  if(draft?.id===id){setLoading(false);return;}
+  if(newlyCreatedDraft.current===id){newlyCreatedDraft.current=null;setLoading(false);return;}
   let alive=true;setLoading(true);setError('');setStep(1);
   getDonationDraft(id).then(result=>{if(alive){setDraft(result.data);setForm(fromDraft(result.data));setSafety(result.data.foodSafety?savedSafetyToFields(result.data.foodSafety):emptySafety);setPickup(result.data.pickup?savedPickupToFields(result.data.pickup):emptyPickup);}}).catch(err=>{if(alive)setError(err instanceof ApiError?err.message:'Unable to load draft');}).finally(()=>{if(alive)setLoading(false);});
   return()=>{alive=false;};
@@ -63,7 +64,7 @@ export function DonationWizardPage(){
    let result=draft??(await createDonationDraft(toInput(form))).data;
    if(draft)result=(await updateDonationFoodDetails(result.id,toInput(form))).data;
    setDraft(result);
-   if(id!==result.id)navigate(`/donations/${result.id}/edit`,{replace:true});
+   if(id!==result.id){newlyCreatedDraft.current=result.id;navigate(`/donations/${result.id}/edit`,{replace:true});}
    if(file){result=(await uploadDonationImage(result.id,file)).data;setDraft(result);setFile(null);}
    setNotice('Food details saved as a private draft.');
    if(continueNext)setStep(2);

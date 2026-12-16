@@ -2,7 +2,7 @@ import {describe,it,expect,vi} from 'vitest';
 import {foodSafetySchema,pickupSchema} from '../../src/application/dto/donationSchedule.js';
 import {parseDonorDateTime,formatDonorDateTime,assertPickupTimes,assertSafetyTimes} from '../../src/domain/services/donationSchedule.js';
 import {ManageDonationSchedule} from '../../src/application/use-cases/ManageDonationSchedule.js';
-import type {DonationDraftRepository,FoodSafetyDetails,PickupDetails} from '../../src/domain/repositories/DonationDraftRepository.js';
+import type {DonationDraftRepository,FoodSafetyDetails} from '../../src/domain/repositories/DonationDraftRepository.js';
 const safety={
  preparedAt:'2030-06-01T10:15:00+05:00',safeUseBy:'2030-06-01T18:30:00+05:00',
  storageCondition:'REFRIGERATED',storageDetails:'Kept cold',
