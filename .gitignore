@@ -9,4 +9,6 @@ test-results/
 *.log
 *.tsbuildinfo
 backend/uploads/
+backend/.local/
+.local/
 frontend/.vite/

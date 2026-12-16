@@ -45,7 +45,7 @@ export function RegistrationPage(){
    }else setFailure('Unable to connect to the server. Please try again.');
   }finally{setBusy(false);}
  };
- if(success)return <section className="registration-panel success-panel" aria-live="polite"><div className="eyebrow">ACCOUNT CREATED</div><h1>Welcome to Bakhsh!</h1><p>Your account was created. Sign in when the login feature becomes available.</p><Link className="btn primary" to="/">Back to home</Link></section>;
+ if(success)return <section className="registration-panel success-panel" aria-live="polite"><div className="eyebrow">ACCOUNT CREATED</div><h1>Welcome to Bakhsh!</h1><p>Your account was created successfully. You can now sign in.</p><Link className="btn primary" to="/login">Go to login →</Link></section>;
  return <section className="registration-page"><div className="registration-panel"><div className="eyebrow">JOIN BAKHSH</div><h1>Good things start here<span>.</span></h1><p>Register to help reduce food waste and serve your community.</p>
   <div className="steps" aria-label="Registration progress"><span className="active">1. Your details</span>{needsOrg&&<span className={step>=2?'active':''}>2. Organization</span>}<span className={step===3?'active':''}>{needsOrg?'3':'2'}. Review</span></div>
   {failure&&<div className="reg-error" role="alert">{failure}</div>}

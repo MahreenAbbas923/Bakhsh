@@ -5,7 +5,7 @@ import { prisma } from '../prisma/client.js';
 export class PrismaUserRepository implements UserRepository {
  async findByEmail(email:string):Promise<UserRecord|null>{
   const user=await prisma.user.findUnique({where:{email},include:{role:true}});
-  return user?{id:user.id,email:user.email,fullName:user.fullName,phone:user.phone,role:user.role.name,passwordHash:user.passwordHash}:null;
+  return user && user.isActive ? {id:user.id,email:user.email,fullName:user.fullName,phone:user.phone,role:user.role.name,passwordHash:user.passwordHash}:null;
  }
  async createRegistration(data:NewUser):Promise<UserRecord>{
   try {

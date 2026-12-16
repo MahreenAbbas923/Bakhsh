@@ -9,7 +9,7 @@ const org={name:'Food Kitchen',contactPerson:'Example Contact',contactPhone:'+92
 function setup({duplicate=false,fail=false}={}){
  const created:NewUser[]=[];
  const repo:UserRepository={
-  findByEmail:vi.fn(async email=>duplicate?{id:'old',email,fullName:'Existing',phone:base.phone,role:'DONOR',passwordHash:'hash'}:null),
+  findByEmail:vi.fn(async(email:string):Promise<UserRecord|null>=>duplicate?{id:'old',email,fullName:'Existing',phone:base.phone,role:'DONOR',passwordHash:'hash'}:null),
   createRegistration:vi.fn(async user=>{
    if(fail)throw new Error('Simulated transaction failure');
    created.push(user);
