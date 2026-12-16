@@ -9,7 +9,7 @@ function toDraft(d:RecordShape):DonationDraft{
   id:d.id,status:'DRAFT',foodName:d.title,foodCategory:d.foodCategory!,
   description:d.description,quantity:d.quantity?.toNumber()??0,
   unit:d.unit!,dietaryType:d.dietaryType!,dietaryDetails:d.dietaryDetails,
-  allergens:d.allergens,createdAt:d.createdAt.toISOString(),updatedAt:d.updatedAt.toISOString(),
+  allergens:d.allergens,allergenDisclosure:d.allergenDisclosure,createdAt:d.createdAt.toISOString(),updatedAt:d.updatedAt.toISOString(),
   image:d.imageStorageName?{id:d.id,filename:d.imageName!,mimeType:d.imageMimeType!,sizeBytes:d.imageSizeBytes!}:null,
   foodSafety:d.preparedAt&&d.safeUseBy&&d.storageCondition&&d.packagingCondition&&d.handlingDeclaredAt?{
    preparedAt:formatDonorDateTime(d.preparedAt,d.preparedOffsetMinutes),
@@ -30,7 +30,7 @@ function toDraft(d:RecordShape):DonationDraft{
 const fields=(details:FoodDetails)=>({
  title:details.foodName,foodCategory:details.foodCategory,description:details.description,
  quantity:new Prisma.Decimal(details.quantity),unit:details.unit,dietaryType:details.dietaryType,
- dietaryDetails:details.dietaryDetails,allergens:details.allergens,
+ dietaryDetails:details.dietaryDetails,allergens:details.allergens,allergenDisclosure:details.allergenDisclosure,
 });
 export class PrismaDonationDraftRepository implements DonationDraftRepository {
  async create(donorId:string,details:FoodDetails){

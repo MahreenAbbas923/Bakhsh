@@ -5,6 +5,8 @@ import {PrismaAuthRepository} from './infrastructure/database/repositories/Prism
 import {PrismaAuthorizationRepository} from './infrastructure/database/repositories/PrismaAuthorizationRepository.js';
 import {PrismaProfileRepository} from './infrastructure/database/repositories/PrismaProfileRepository.js';
 import {PrismaDonorDashboardRepository} from './infrastructure/database/repositories/PrismaDonorDashboardRepository.js';
+import {PrismaDonationPublicationRepository} from './infrastructure/database/repositories/PrismaDonationPublicationRepository.js';
+import {PublishDonation} from './application/use-cases/PublishDonation.js';
 import {PrismaDonationDraftRepository} from './infrastructure/database/repositories/PrismaDonationDraftRepository.js';
 import {LocalDonationImageStorage} from './infrastructure/files/LocalDonationImageStorage.js';
 import {ManageDonationDraft} from './application/use-cases/ManageDonationDraft.js';
@@ -34,6 +36,7 @@ const app=createApp(env,{
  donorDashboard:new GetDonorDashboard(new PrismaDonorDashboardRepository()),
  donationDrafts:new ManageDonationDraft(new PrismaDonationDraftRepository(),new LocalDonationImageStorage()),
  donationSchedule:new ManageDonationSchedule(new PrismaDonationDraftRepository()),
+ donationPublication:new PublishDonation(new PrismaDonationPublicationRepository()),
  profiles:new ManageProfiles(new PrismaProfileRepository()),
  verification:new ManageVerification(new PrismaVerificationRepository(),new LocalVerificationStorage()),
  auth:{

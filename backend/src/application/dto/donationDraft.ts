@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {foodCategories,foodUnits,dietaryTypes} from '../../domain/repositories/DonationDraftRepository.js';
+import {foodCategories,foodUnits,dietaryTypes,allergenDisclosures} from '../../domain/repositories/DonationDraftRepository.js';
 export const foodDetailsSchema=z.strictObject({
  foodName:z.string().trim().min(2,'Food name is required').max(160),
  foodCategory:z.enum(foodCategories),
@@ -9,6 +9,10 @@ export const foodDetailsSchema=z.strictObject({
  dietaryType:z.enum(dietaryTypes),
  dietaryDetails:z.string().trim().max(1000).nullable(),
  allergens:z.array(z.string().trim().min(1).max(80)).max(20).refine(a=>new Set(a.map(s=>s.toLowerCase())).size===a.length,'Duplicate allergens are not allowed'),
+ allergenDisclosure:z.enum(allergenDisclosures).nullable().optional().default(null),
+}).superRefine((input,ctx)=>{
+ if(input.allergenDisclosure==='NONE_KNOWN'&&input.allergens.length>0)ctx.addIssue({code:'custom',path:['allergens'],message:'None known requires an empty allergen list'});
+ if(input.allergenDisclosure==='DECLARED'&&input.allergens.length===0)ctx.addIssue({code:'custom',path:['allergens'],message:'Declare at least one allergen'});
 });
 export const donationIdSchema=z.object({id:z.uuid()});
 export type FoodDetailsInput=z.infer<typeof foodDetailsSchema>;

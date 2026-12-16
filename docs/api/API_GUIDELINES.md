@@ -117,3 +117,18 @@ Backend Zod and domain validation require: valid offset-aware date-times, safe-u
 Dates are stored as UTC instants with separate submitted offset minutes and returned with the donor's preserved wall time and explicit offset. No implicit timezone is guessed from an address. `handlingDeclaredAt` is a record of what the donor confirmed, **not independent food safety certification**.
 
 **Scope:** No publish endpoint. The three editable wizard stages are followed by a read-only review, which does not change DRAFT status. No separate FoodSafetyPassport, Allocation or RescueMission is created.
+
+## Phase 5 Step 4 — validation and publication
+
+| Method | Endpoint | Access / behavior |
+|---|---|---|
+| GET | `/api/donations/:id/publication-check` | Authenticated DONOR **owner only**; returns completeness and eligibility |
+| POST | `/api/donations/:id/publish` | Authenticated DONOR owner, empty JSON object only; atomically transitions DRAFT to AVAILABLE and adds PUBLISHED event |
+
+Response envelope `{ "data": { "donationId": "uuid", "status": "DRAFT", "foodSafetyComplete": false, "donorEligible": false, "readyToPublish": false, "matchingEligible": false, "issues": ["..."] } }`. After a successful publication, status becomes `AVAILABLE`, readyToPublish is false, matchingEligible true. Note that foodSafetyComplete only describes **donor declaration completeness**; it does not certify food.
+
+Reused statuses are DRAFT, PENDING_REVIEW, AVAILABLE, ALLOCATED, COMPLETED, CANCELLED, REJECTED and EXPIRED; no additional publishing statuses. For now only DRAFT can publish, all non-DRAFT states reject write operations through existing draft endpoints. Repeat publish returns 409; cross-owner donation 404; no authentication 401; non-DONOR 403; malformed UUID/request body 400; incomplete draft or unapproved donor 409. POST does not accept a client-supplied status, owner, role or any extra fields.
+
+Publication requires all existing Food Details/Safety/Pickup validators to be satisfied **again against persisted data**, a future safe-use deadline, coherent pickup window, an active verified donor, and an explicit `allergenDisclosure` of DECLARED (named allergens) or NONE_KNOWN (none listed). NULL/UNKNOWN is not eligible. DONOR organization verification uses existing organization-subject approval, otherwise individual user-subject approval. The backend protects against duplicate concurrent publish requests with a locked row and atomic event creation.
+
+**Future matching service interface:** `DonationPublicationRepository.isMatchingEligible(donationId, now)`, used only inside backend infrastructure/application code (no public matching endpoint). It must be re-evaluated on matching requests; merely having AVAILABLE status is insufficient. See [architecture](../architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md).

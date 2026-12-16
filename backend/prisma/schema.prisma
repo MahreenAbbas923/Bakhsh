@@ -223,6 +223,12 @@ enum PackagingCondition {
  OTHER
 }
 
+enum AllergenDisclosure {
+ DECLARED
+ NONE_KNOWN
+ UNKNOWN
+}
+
 enum DonationEventType {
  CREATED
  UPDATED
@@ -245,6 +251,7 @@ model Donation {
  dietaryType DietaryType? @map("dietary_type")
  dietaryDetails String? @map("dietary_details") @db.VarChar(1000)
  allergens String[] @default([])
+ allergenDisclosure AllergenDisclosure? @map("allergen_disclosure")
  imageName String? @map("image_name") @db.VarChar(150)
  imageStorageName String? @unique @map("image_storage_name") @db.VarChar(100)
  imageMimeType String? @map("image_mime_type") @db.VarChar(50)

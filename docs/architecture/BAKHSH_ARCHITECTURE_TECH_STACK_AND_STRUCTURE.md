@@ -3,7 +3,7 @@
 **Status:** Central architecture reference for the existing Bakhsh repository and future design reviews  
 **Reviewed:** 2026-12-16  
 **Repository:** `MahreenAbbas923/Bakhsh`  
-**Implementation snapshot:** Phase 4 complete; Phase 5 Step 1 donor dashboard, Step 2 Food Details drafts, and Step 3 Food Safety/Pickup wizard implemented. Publishing, allocation, recipient matching, and rescue workflows remain unimplemented.  
+**Implementation snapshot:** Phase 4 complete; Phase 5 Steps 1–3 donor dashboard and full food/pickup wizard implemented; Phase 5 Step 4 validates and publishes eligible donations. Allocation, recipient matching engine and rescue workflows remain unimplemented.  
 **Existing architecture foundation:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 > **Reading rule:** Before making a feature, schema, API, dependency or deployment change, consult this document, the current Prisma schema, and the related API/database documentation. A design proposal in this document is not automatically an implemented capability or approval to alter the architecture.
@@ -381,3 +381,24 @@ This step extends the **existing** `Donation` model. It does not create another 
 **Migration:** `20261216210000_donation_safety_pickup` is an additive migration with nullable fields to preserve existing records, new enums, four offset columns, and date-order check constraints. There are no schema or migration changes to account ownership or sessions.
 
 **Not in scope:** food safety certification, photo-based safety inference, publish button, public listing, volunteer assignment, recipient allocation, automated matching or delivery. Do not start Phase 5 Step 4 until the three-step draft workflow is verified.
+
+## 15. Phase 5 Step 4 — donation validation and publishing
+
+**Status model:** Reuses the **single existing** Prisma `DonationStatus` enum: `DRAFT`, `PENDING_REVIEW`, `AVAILABLE`, `ALLOCATED`, `COMPLETED`, `CANCELLED`, `REJECTED`, `EXPIRED`. No replacement or duplicate status system was introduced. `PENDING_REVIEW` remains a legacy/reserved donation state; the implemented verification process reviews the DONOR identity/organization, not the donation itself. This step implements only `DRAFT → AVAILABLE`; all other states are not publishable or editable through existing draft endpoints. Allocation and rescue statuses belong to their future separate models and are not inferred here.
+
+**Publication API:** `GET /api/donations/:id/publication-check` and `POST /api/donations/:id/publish`, both protected by the same existing JWT/session authorization and DONOR role guard. The backend ignores no client-supplied identity: all ownership derives from the authenticated account. The publish POST accepts **no request properties** (including status). Successful transition writes a `PUBLISHED` DonationEvent in the same Prisma transaction and returns the eligibility result. Repeated publication or a non-DRAFT state receives 409. Unknown/cross-owner donations receive 404; invalid input receives 400.
+
+**Three independent concepts:**
+1. **Donation status** is the persistent workflow state; only backend-controlled publishing changes DRAFT to AVAILABLE.
+2. **Food-safety completeness** is an assertion that required donor-provided preparation, storage, packaging and handling fields are present and logically consistent. This is **not food-safety certification**, inspection or a guarantee of safe food.
+3. **Matching eligibility** is a calculated property, not a new donation status or table. It is true only for an AVAILABLE donation that currently passes every publication check, remains within its safe-use/pickup window, and belongs to an active **APPROVED** donor.
+
+**Business completeness policy:** Food name/category, quantity > 0, unit, dietary type, explicit allergen disclosure, preparation, future safe-use deadline, storage and packaging (OTHER requires explanation), donor handling declaration, pickup location/city/address, valid start/end and contact information are mandatory for publication. Description and pickup instructions remain **optional** in accordance with existing wizard DTOs. The explicit `AllergenDisclosure` enum is `DECLARED` (requires named allergens), `NONE_KNOWN` (requires empty list), or `UNKNOWN` (ineligible). Existing donation rows are migrated with nullable allergenDisclosure to avoid inventing a donor statement. A donor must explicitly select a publishable declaration in Food Details.
+
+**Existing verification integration:** An individual donor requires a user-subject `Verification` in `APPROVED`; a donor with an owned DONOR Organization requires approval of that organization's existing verification subject, following the already established verification-submission convention. Approval is performed through the existing ADMIN review/audit workflow. No duplicate donation-approval queue is added. Non-APPROVED/disabled donor accounts are ineligible. The wizard displays blockers with a link to verification status.
+
+**Concurrency and enforcement:** `PrismaDonationPublicationRepository.publishOwned` locks the donor-owned Donation row, reads persisted values and verification, rechecks eligibility within the same transaction, conditionally updates DRAFT → AVAILABLE, and appends the PUBLISHED event atomically. Draft editing/image/schedule APIs already restrict writes to DRAFT. The existing dashboard automatically reflects actual AVAILABLE counts and PUBLISHED events. No caller can force a status change by setting JSON status.
+
+**Future matching integration:** `DonationPublicationRepository.isMatchingEligible(donationId,now)` is a reusable read-only eligibility check that evaluates stored fields, donor verification and current deadlines; it defaults to **false** for any incomplete, inactive, expired, cancelled, allocated, non-AVAILABLE or invalid record. There is **no matching engine, recipient allocation, rescue mission, notification service or new matching database** in this step. Eligibility is evaluated at read time; an automatic background job to change stale AVAILABLE statuses to EXPIRED is not included.
+
+**Migration:** `20261216220000_donation_allergen_disclosure` adds a nullable `allergen_disclosure` to the existing `donations` table and a consistency constraint, without deleting old data or renaming tables. No external services or new secrets are required. The review screen now provides explicit publication readiness and a deliberate Publish donation action; it never auto-publishes.

@@ -1,4 +1,6 @@
 import {Router} from 'express';
+import {donationPublicationController} from '../controllers/donationPublicationController.js';
+import type {PublishDonation} from '../../application/use-cases/PublishDonation.js';
 import {donationDraftController} from '../controllers/donationDraftController.js';
 import {donationScheduleController} from '../controllers/donationScheduleController.js';
 import type {ManageDonationSchedule} from '../../application/use-cases/ManageDonationSchedule.js';
@@ -22,7 +24,7 @@ import type {RegisterUser} from '../../application/use-cases/RegisterUser.js';
 import type {AuthorizeResources} from '../../application/use-cases/AuthorizeResources.js';
 import type {AuthRepository} from '../../domain/repositories/AuthRepository.js';
 import type {TokenIssuer} from '../../application/interfaces/TokenIssuer.js';
-export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification;donorDashboard?:GetDonorDashboard;donationDrafts?:ManageDonationDraft;donationSchedule?:ManageDonationSchedule}
+export interface RouteDependencies {registerUser:RegisterUser;auth?:AuthHandlers;sessions?:AuthRepository;tokens?:TokenIssuer;authorization?:AuthorizeResources;profiles?:ManageProfiles;verification?:ManageVerification;donorDashboard?:GetDonorDashboard;donationDrafts?:ManageDonationDraft;donationSchedule?:ManageDonationSchedule;donationPublication?:PublishDonation}
 export function createApiRouter(deps?:RouteDependencies){
  const router=Router();
  router.get('/health',healthController);
@@ -66,6 +68,11 @@ export function createApiRouter(deps?:RouteDependencies){
     const schedule=donationScheduleController(deps.donationSchedule);
     router.patch('/donations/:id/food-safety',auth,requireRole('DONOR'),schedule.safety);
     router.patch('/donations/:id/pickup',auth,requireRole('DONOR'),schedule.pickup);
+   }
+   if(deps.donationPublication){
+    const publication=donationPublicationController(deps.donationPublication);
+    router.get('/donations/:id/publication-check',auth,requireRole('DONOR'),publication.validate);
+    router.post('/donations/:id/publish',auth,requireRole('DONOR'),publication.publish);
    }
    if(deps.donorDashboard){
     router.get('/donors/dashboard',auth,requireRole('DONOR'),donorDashboardController(deps.donorDashboard));

@@ -4,6 +4,8 @@ export const dietaryTypes=['VEGETARIAN','NON_VEGETARIAN'] as const;
 export type FoodCategory=(typeof foodCategories)[number];
 export type FoodUnit=(typeof foodUnits)[number];
 export type DietaryType=(typeof dietaryTypes)[number];
+export const allergenDisclosures=['DECLARED','NONE_KNOWN','UNKNOWN'] as const;
+export type AllergenDisclosure=(typeof allergenDisclosures)[number];
 export interface FoodDetails {
  foodName:string;
  foodCategory:FoodCategory;
@@ -13,6 +15,7 @@ export interface FoodDetails {
  dietaryType:DietaryType;
  dietaryDetails:string|null;
  allergens:string[];
+ allergenDisclosure:AllergenDisclosure|null;
 }
 export interface DonationImageMetadata {id:string;filename:string;mimeType:string;sizeBytes:number}
 export const storageConditions=['REFRIGERATED','FROZEN','ROOM_TEMPERATURE','OTHER'] as const;

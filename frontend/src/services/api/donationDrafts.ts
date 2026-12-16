@@ -5,9 +5,11 @@ export const DIETARY_TYPES=['VEGETARIAN','NON_VEGETARIAN'] as const;
 export type FoodCategory=(typeof FOOD_CATEGORIES)[number];
 export type FoodUnit=(typeof FOOD_UNITS)[number];
 export type DietaryType=(typeof DIETARY_TYPES)[number];
+export type AllergenDisclosure='DECLARED'|'NONE_KNOWN'|'UNKNOWN';
 export interface FoodDetailsInput{
  foodName:string;foodCategory:FoodCategory;description:string|null;quantity:number;unit:FoodUnit;
  dietaryType:DietaryType;dietaryDetails:string|null;allergens:string[];
+ allergenDisclosure?:AllergenDisclosure|null;
 }
 export interface FoodSafetyDetails {
  preparedAt:string;safeUseBy:string;
@@ -39,3 +41,10 @@ export const getDonationImage=(id:string)=>apiDownload(`/donations/${encodeURICo
 
 export const updateDonationFoodSafety=(id:string,data:FoodSafetyInput)=>apiPatch<{data:DonationDraft}>(`/donations/${encodeURIComponent(id)}/food-safety`,data);
 export const updateDonationPickup=(id:string,data:PickupDetails)=>apiPatch<{data:DonationDraft}>(`/donations/${encodeURIComponent(id)}/pickup`,data);
+
+export interface PublicationCheck {
+ donationId:string;status:'DRAFT'|'PENDING_REVIEW'|'AVAILABLE'|'ALLOCATED'|'COMPLETED'|'CANCELLED'|'REJECTED'|'EXPIRED';
+ foodSafetyComplete:boolean;donorEligible:boolean;readyToPublish:boolean;matchingEligible:boolean;issues:string[];
+}
+export const checkDonationPublication=(id:string)=>apiGet<{data:PublicationCheck}>(`/donations/${encodeURIComponent(id)}/publication-check`);
+export const publishDonation=(id:string)=>apiPost<{data:PublicationCheck}>(`/donations/${encodeURIComponent(id)}/publish`,{});

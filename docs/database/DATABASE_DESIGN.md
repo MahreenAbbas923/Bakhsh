@@ -52,3 +52,11 @@ Additive migration `20261216210000_donation_safety_pickup` adds to the **existin
 The migration introduces `StorageCondition` and `PackagingCondition` enums. For lossless donor time display, `preparedOffsetMinutes`, `safeUseOffsetMinutes`, `pickupStartOffsetMinutes` and `pickupEndOffsetMinutes` retain submitted UTC offsets while timestamps are stored as UTC instants. Four SQL constraints enforce ordering of preparation/safe-use, pickup start/end, pickup end/safe-use, and pickup start/preparation whenever the relevant fields are present. All new fields remain nullable for older draft records.
 
 These fields are donor declarations on Donation, **not** a `FoodSafetyPassport` certificate/table. No food-specific time durations are assumed. Saving the safety and pickup steps updates the same draft and appends `DonationEvent.UPDATED` within the repository transaction. Existing DRAFT status is preserved; neither saved pickup details nor review creates a published listing. See the [central architecture](../architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md).
+
+## Phase 5 Step 4 — publishing eligibility and allergen declaration
+
+Migration `20261216220000_donation_allergen_disclosure` adds `AllergenDisclosure` enum (`DECLARED`, `NONE_KNOWN`, `UNKNOWN`) and nullable `donations.allergen_disclosure`, plus a constraint requiring named allergens for DECLARED and no named allergens for NONE_KNOWN. Older records remain NULL **without guessing their donors' intentions**. NULL and UNKNOWN cannot pass publication.
+
+No other schema or status table changes: existing `Donation.status` transitions only `DRAFT → AVAILABLE` via an explicitly authenticated backend use case; `DonationEvent.PUBLISHED` is inserted transactionally. The `Verification` and its ADMIN reviewer audit are reused to establish an APPROVED donor or owned DONOR-organization subject. Matching eligibility is a calculated property of the current Donation, donor, verification and deadlines, not a persisted flag.
+
+**Not implemented:** food-safety certification, a donation-review queue, reservation/allocation, full pickup/delivery lifecycle, background expiry marking, a matching engine, or a FoodSafetyPassport record. Any future consumer must call the reusable eligibility rule, not simply query `status='AVAILABLE'`.
