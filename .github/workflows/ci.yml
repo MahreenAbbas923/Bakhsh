@@ -17,20 +17,36 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U bakhsh_user -d Bakhsh_dev" --health-interval 10s --health-timeout 5s --health-retries 5
     env:
+      NODE_ENV: test
       DATABASE_URL: postgresql://bakhsh_user:test_password_only@localhost:5432/Bakhsh_dev?schema=public
-      JWT_SECRET: ci-only-secret-not-for-any-other-environment-123456789
-      FRONTEND_URL: http://localhost:5173
+      FRONTEND_URL: http://127.0.0.1:5173
+      ADMIN_BOOTSTRAP_CONFIRM: 'YES'
+      ADMIN_BOOTSTRAP_EMAIL: phase4-ci-admin@example.invalid
+      ADMIN_BOOTSTRAP_NAME: CI Phase4 Administrator
+      ADMIN_BOOTSTRAP_PHONE: '+923001234567'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Generate ephemeral CI-only credentials
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          echo "ADMIN_BOOTSTRAP_PASSWORD=$(openssl rand -hex 32)Aa1!" >> "$GITHUB_ENV"
       - run: npm install --no-audit --no-fund
       - run: npm run db:generate
       - run: npm run db:validate -w backend
       - run: npx prisma migrate deploy --schema backend/prisma/schema.prisma
       - run: npm run db:seed
+      - name: Bootstrap ephemeral CI administrator
+        run: npm run admin:bootstrap -w backend
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+      - name: Install Chromium for configured Playwright suite
+        run: npx playwright install --with-deps chromium
+      - name: Browser integration workflows
+        env:
+          NODE_ENV: development
+        run: npm run test:e2e

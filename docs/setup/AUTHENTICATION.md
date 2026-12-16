@@ -56,3 +56,11 @@ npm run dev
 Front end: `/login`, `/forgot-password`, `/reset-password?token=...`, and protected `/account`. Sign up at `/register`, then sign in.
 
 Tests include login success/failure, missing and malformed tokens, forged session, JWT expiry, logout revocation, forgot unknown-account response, valid reset, single-use reset, expired reset, bcrypt hashing and frontend guest protection. These test files are not a substitute for a PostgreSQL-backed full integration run; use the CI job and local browser test to verify behavior.
+
+## Controlled first-administrator bootstrap (Phase 4 audit)
+
+Do not enable ADMIN in public registration. After migrations and role seeding, an operator can create the **first** administrator using `npm run admin:bootstrap -w backend`, with `ADMIN_BOOTSTRAP_CONFIRM=YES`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_PHONE`, and `ADMIN_BOOTSTRAP_PASSWORD` supplied privately in the backend process environment.
+
+The script validates the email, international-format phone and password policy, hashes the password with bcrypt (12 rounds), uses a transaction and advisory lock, and refuses to create another administrator or elevate an existing user. There is no publicly accessible admin-creation API. It never prints credentials. Do not store the password in source code, frontend environment variables, Git history, screenshots, or CI output.
+
+In CI, the password and JWT signing secret are generated **ephemerally** using a cryptographically secure generator; no production credentials are embedded in the workflow. The reset link remains local-development only; production email delivery is not configured.

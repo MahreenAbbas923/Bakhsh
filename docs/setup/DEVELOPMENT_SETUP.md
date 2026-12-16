@@ -78,3 +78,30 @@ No claim is made that these checks passed in the authoring environment: npm regi
 - Prisma P1000: credentials in DATABASE_URL incorrect.
 - JWT_SECRET invalid: generate a random secret, minimum 32 characters.
 - CORS issues: match FRONTEND_URL and VITE_API_BASE_URL with active ports.
+
+## Phase 4 administrator bootstrap
+
+Run the following **only if no administrator exists**, in the backend operator's PowerShell terminal. Avoid retaining the password in PowerShell history. Supply it from an interactive prompt and remove the process environment value after use:
+
+```powershell
+$env:ADMIN_BOOTSTRAP_CONFIRM='YES'
+$env:ADMIN_BOOTSTRAP_EMAIL='admin@example.com'
+$env:ADMIN_BOOTSTRAP_NAME='First Administrator'
+$env:ADMIN_BOOTSTRAP_PHONE='+923001234567'
+$secure = Read-Host 'Administrator password' -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+  $env:ADMIN_BOOTSTRAP_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+  npm run admin:bootstrap -w backend
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+  Remove-Item Env:ADMIN_BOOTSTRAP_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Item Env:ADMIN_BOOTSTRAP_CONFIRM -ErrorAction SilentlyContinue
+}
+```
+
+The script rejects second-admin bootstrap attempts and existing-email escalation. All other admin account provisioning must be designed and authorized separately, not through public registration.
+
+For local password recovery set `NODE_ENV=development` on the backend, request a reset from `/forgot-password`, and read the one-use link in the gitignored `backend/.local/password-reset-link.json`. The link expires in 15 minutes. **Never serve this file statically or use it in production**; external email delivery is not configured.
+
+For browser tests use `npx playwright install chromium` then `npm run test:e2e`; the configured Playwright server launches both frontend and backend. Integration tests require a disposable test PostgreSQL database. Avoid running tests on important populated databases.

@@ -35,3 +35,11 @@ The existing shared `AuthProvider` continues to govern session state. `RoleProte
 
 ## Security caveats
 The existing administrative account creation process is deliberately absent: do not enable public ADMIN registration. Individual donor profile operations operate on User; NGO profile operations use existing Organization; volunteer profile uses existing VolunteerProfile. Admins do not automatically get donor or NGO ownership privileges. Suspended accounts are represented by existing `isActive=false` only. URL identifier changes cannot grant ownership. No general admin powers are introduced beyond verification review. The audit trail records decisions, not every read or profile edit.
+
+## Phase 4 audit addition
+
+Authenticated identity and role are checked on every protected request by matching the signed JWT role to the active database User role, and by validating an unrevoked server session. `/profiles/me` derives ownership from that identity rather than a user ID in the request. The existing role-specific `/donors/:id`, `/ngos/:id`, `/volunteers/:id` routes and verification-review routes retain backend ownership checks.
+
+There is **no role-editing API** and no public administrator bootstrap endpoint. Controlled first admin setup is a CLI-only operation. A browser may display role-specific navigation but this does not confer permissions.
+
+Verification document download is authorized for the subject owner or ADMIN only, with no public static URLs. Profile update DTOs reject password hashes, roles, account status, verification state, and explicit owner IDs. For detailed lifecycle rules see `docs/setup/PROFILES_VERIFICATION.md`.

@@ -30,3 +30,11 @@ Features included: donor/NGO/volunteer registration, login, server-side-revocabl
 See [architecture](docs/architecture/ARCHITECTURE.md), [authentication details](docs/setup/AUTHENTICATION.md), [development setup](docs/setup/DEVELOPMENT_SETUP.md), [database design](docs/database/DATABASE_DESIGN.md) and [API conventions](docs/api/API_GUIDELINES.md).
 
 Check: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`. No Docker or third-party API credentials required for local development. Never commit actual `.env` files.
+
+## Phase 4 acceptance and security verification
+
+The Phase 4 audit covers DONOR, NGO, VOLUNTEER and controlled ADMIN workflows, plus login/logout, private profile updates, verification decisions and password recovery. The CI pipeline runs Prisma migrations on a disposable PostgreSQL service, TypeScript checks, lint, unit/integration tests, both builds and Chromium Playwright browser tests.
+
+Administrator accounts are **not** publicly registrable. The first administrator is created by a one-time, explicitly confirmed CLI command using operator-supplied credentials. See [authentication](docs/setup/AUTHENTICATION.md).
+
+See [Phase 4 acceptance report](docs/setup/PHASE4_ACCEPTANCE_REPORT.md) for actual results and remaining limitations. The existing architecture document is intentionally not modified.
