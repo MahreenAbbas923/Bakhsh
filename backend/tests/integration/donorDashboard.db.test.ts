@@ -50,8 +50,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Donor dashboard HTTP and PostgreSQL 
   await makeDonation(donorA,'REJECTED');
   await makeDonation(donorA,'EXPIRED');
   const other=await makeDonation(donorB,'AVAILABLE',future,'Another donor private');
-  for(const [donation,type,actorId] of [[available,'CREATED',donorA],[available,'PUBLISHED',donorA],[other,'CREATED',donorB]] as const){
-   const e=await prisma.donationEvent.create({data:{donationId:donation.id,type,actorId}});
+  for(const [donation,type,actorId,hoursAgo] of [[available,'CREATED',donorA,3],[available,'PUBLISHED',donorA,1],[other,'CREATED',donorB,2]] as const){
+   const e=await prisma.donationEvent.create({data:{donationId:donation.id,type,actorId,occurredAt:new Date(Date.now()-hoursAgo*60*60*1000)}});
    eventIds.push(e.id);
   }
  });
