@@ -1,9 +1,9 @@
 # Bakhsh — Architecture, Technology Stack and Project Structure
 
 **Status:** Central architecture reference for the existing Bakhsh repository and future design reviews  
-**Reviewed:** 2026-12-16  
+**Reviewed:** 2026-12-16 (Phase 6 preparation; inspected main at `42aaa421266c5d3bab67f13a642d091cc112461d`)  
 **Repository:** `MahreenAbbas923/Bakhsh`  
-**Implementation snapshot:** Phase 4 complete; Phase 5 Steps 1–3 donor dashboard and full food/pickup wizard implemented; Phase 5 Step 4 validates and publishes eligible donations; Phase 5 Step 5 adds donor management, safe cancellation, and immutable publication-time traceability snapshots. Allocation, recipient matching engine and rescue workflows remain unimplemented.  
+**Implementation snapshot:** Phase 4 complete; Phase 5 Steps 1–6 donor dashboard, three-stage wizard, private images, controlled publication, management, cancellation, immutable-on-publication Food Safety Passport and integration audit are implemented and CI-tested. Phase 6 NGO requirements, allocation, matching, rescue missions and confirmed receipt workflows are **not yet implemented**.  
 **Existing architecture foundation:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 > **Reading rule:** Before making a feature, schema, API, dependency or deployment change, consult this document, the current Prisma schema, and the related API/database documentation. A design proposal in this document is not automatically an implemented capability or approval to alter the architecture.
@@ -66,111 +66,103 @@ Versions below reflect the inspected `package.json` declarations (ranges may res
 
 | Area | In repository | Current use/status |
 |---|---|---|
-| Web UI | React 19, React DOM, TypeScript | Implemented |
-| Frontend tooling | Vite 6, `@vitejs/plugin-react`, Tailwind CSS 4 / Vite plugin | Installed; UI uses project styles and feature CSS |
-| Client navigation | React Router 7 | Public, authenticated, role-restricted routes |
-| Server | Node.js, Express 5, TypeScript, `tsx` | REST API implemented |
-| Database | Local PostgreSQL; Prisma ORM and `@prisma/client` 6.16.2 | User/organization/auth/verification models and migrations |
-| Auth/security | bcrypt 6, `jsonwebtoken`, Helmet, CORS, `express-rate-limit` | Password hashing, HS256 JWT, auth middleware, rate limiting |
-| Validation | Zod 4 | Server DTOs and environment validation; frontend validation also exists |
-| Files | Multer 2; Node filesystem | Private verification-document upload and download |
+| Web UI | React ^19.1.1, React DOM ^19.1.1, TypeScript ^5.9.2 | Implemented |
+| Frontend tooling | Vite ^6.3.6, TypeScript ^5.9.2, Tailwind CSS ^4.1.13 / `@tailwindcss/vite` | Active Vite SPA; feature CSS and Tailwind plugin |
+| Client navigation | `react-router-dom` ^7.9.1 | Public, authenticated, role-restricted routes |
+| Server | Node.js (CI 22), Express ^5.1.0, TypeScript ^5.9.2, `tsx` ^4.20.5 | REST API implemented |
+| Database | PostgreSQL (CI service version 16); Prisma ORM and `@prisma/client` 6.16.2 | User, organization, verification, donation, event and passport records; local PostgreSQL for development |
+| Auth/security | bcrypt ^6.0.0, jsonwebtoken ^9.0.2, Helmet ^8.1.0, CORS ^2.8.5, express-rate-limit ^8.1.0 | Password hashing, HS256 JWT, session-revoked access, auth middleware, rate limiting |
+| Validation | Zod ^4.1.5 | Backend strict DTOs, environment validation and frontend validation |
+| Files | Multer 2; Node filesystem | Private verification documents and local food images, authorized downloads |
 | Logging | Morgan; console for server lifecycle | HTTP access logging (skipped in test), limited app logging |
-| HTTP/UI testing | Vitest, React Testing Library, Supertest | Unit/component and API integration suites |
-| Browser testing | Playwright | Landing and Phase 4 multi-role workflows |
-| Code quality | ESLint, Prettier, Git/GitHub Actions | Checks configured; CI runs tests, typecheck, lint, builds and Playwright |
-| Maps/QR/charts | Leaflet, React Leaflet, `qrcode`, `html5-qrcode`, Recharts | **Installed dependencies only**; no completed matching, tracking, map, QR, or analytics workflow |
+| HTTP/UI testing | Vitest ^3.2.4, React Testing Library ^16.3.0, Supertest ^7.1.4 | Unit/component and database-backed HTTP integration suites |
+| Browser testing | Playwright | Phase 4 and Phase 5 browser workflows including full donor acceptance |
+| Code quality | ESLint ^9.35.0, Prettier ^3.6.2, Git/GitHub Actions | Typecheck, lint, Vitest, builds and Chromium Playwright in CI |
+| Maps/QR/charts | Leaflet 1.9.4, React Leaflet 5, `qrcode` 1.5.4, `html5-qrcode` 2.3.8, Recharts 3 | **Installed dependencies only**; no implemented mapping/QR/matching/tracking workflows |
 | Optional domain helpers | `domain/services/distance.ts`, `donationRules.ts` | Basic pure utility functions only; no Phase 5 persistence/routes |
 
 **Do not switch to Next.js, Python/Django, another ORM, a separate authentication service, or microservices without approval.**
 
-## 4. Actual repository structure (selected source tree)
+## 4. Actual repository structure (selected current paths)
 
-This reflects checked-in files and directories. Trees below show the major modules, not every test or source file. **Do not create empty template folders simply to match a proposed structure.**
+Checked from the Git tree on `main`. The tree below shows **existing** relevant directories/files, not a proposed template; do not move existing modules to match a new directory naming scheme.
 
 ```text
 Bakhsh/
 ├── .github/workflows/ci.yml
-├── .gitignore
-├── package.json                  # npm workspaces: frontend, backend
+├── package.json                         # npm workspaces: frontend + backend
 ├── playwright.config.ts
-├── e2e/
-│   ├── home.spec.ts
-│   └── phase4.spec.ts
+├── e2e/                                 # Phase 4/5 browser workflows and acceptance
+│   ├── phase4.spec.ts
+│   ├── phase5-acceptance.spec.ts
+│   ├── donation-wizard.spec.ts
+│   ├── donation-schedule.spec.ts
+│   └── donation-publishing.spec.ts
 ├── frontend/
-│   ├── .env.example
 │   ├── package.json
 │   ├── vite.config.ts
-│   ├── tests/setup.ts
+│   ├── .env.example
 │   └── src/
-│       ├── app/
-│       │   ├── App.tsx
-│       │   ├── router.tsx
-│       │   ├── ProtectedRoute.tsx
-│       │   ├── RoleProtectedRoute.tsx
-│       │   └── layouts/SiteLayout.tsx
+│       ├── app/                         # router, protected/role route guards, layout
 │       ├── context/AuthContext.tsx
 │       ├── features/
-│       │   ├── authentication/   # register, login, reset, account, workspace
-│       │   ├── donor/            # Phase 5 dashboard, wizard and donation management
-│       │   ├── home/             # landing and 404
-│       │   ├── profiles/         # donor, NGO, volunteer, admin profile pages
-│       │   └── verification/     # submission, status and admin review screens
-│       ├── services/api/
-│       │   ├── client.ts        # centralized fetch, Bearer token, errors
+│       │   ├── authentication/          # registration, login, recovery and account
+│       │   ├── donor/                   # dashboard, three-step wizard, list, detail
+│       │   ├── profiles/                # donor, NGO, volunteer, admin
+│       │   ├── verification/            # submission, status, administrator review
+│       │   └── home/
+│       ├── services/api/                # ONE centralized client and feature services
+│       │   ├── client.ts
 │       │   ├── auth.ts
 │       │   ├── registration.ts
 │       │   ├── profiles.ts
 │       │   ├── verification.ts
-│       │   └── health.ts
+│       │   ├── donorDashboard.ts
+│       │   ├── donationDrafts.ts
+│       │   └── donationManagement.ts
 │       ├── styles/globals.css
 │       └── main.tsx
 ├── backend/
-│   ├── .env.example
 │   ├── package.json
+│   ├── .env.example
+│   ├── prisma/schema.prisma
+│   ├── prisma/migrations/               # ten ordered SQL migrations, through passport
+│   ├── prisma/seed.ts
 │   ├── scripts/bootstrap-admin.ts
-│   ├── prisma/
-│   │   ├── schema.prisma
-│   │   ├── seed.ts
-│   │   └── migrations/         # five Phase 1–4 migrations + donor dashboard
 │   ├── src/
 │   │   ├── presentation/
 │   │   │   ├── routes/api.ts
-│   │   │   ├── controllers/
+│   │   │   ├── controllers/             # auth, roles, verification, donor and donation
 │   │   │   ├── validators/
-│   │   │   └── middleware/      # auth, errorHandler
+│   │   │   └── middleware/              # auth and centralized error handling
 │   │   ├── application/
-│   │   │   ├── use-cases/       # registration, sessions, profiles, verification
+│   │   │   ├── use-cases/               # Phase 4 and Phase 5 orchestration
 │   │   │   ├── dto/
 │   │   │   └── interfaces/
 │   │   ├── domain/
 │   │   │   ├── enums/role.ts
 │   │   │   ├── errors/
-│   │   │   ├── repositories/
-│   │   │   └── services/        # authorization, donationRules, distance
+│   │   │   ├── repositories/            # interfaces, no Prisma imports
+│   │   │   └── services/                # auth policies, lifecycle, publication, times
 │   │   ├── infrastructure/
-│   │   │   ├── auth/            # JWT, dev reset sink, admin bootstrap service
+│   │   │   ├── auth/
 │   │   │   ├── database/prisma/
-│   │   │   ├── database/repositories/
-│   │   │   └── files/LocalVerificationStorage.ts
+│   │   │   ├── database/repositories/  # concrete Prisma repositories
+│   │   │   └── files/                  # LocalVerificationStorage and donation images
 │   │   ├── config/env.ts
 │   │   ├── app.ts
-│   │   └── server.ts
-│   └── tests/
-│       ├── integration/
-│       └── unit/
+│   │   └── server.ts                    # composition root
+│   └── tests/{unit,integration}/
 ├── docs/
 │   ├── architecture/
-│   │   ├── ARCHITECTURE.md
-│   │   └── BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md
 │   ├── database/DATABASE_DESIGN.md
 │   ├── api/API_GUIDELINES.md
-│   └── setup/                   # registration, authentication, authorization,
-│                                # profiles/verification, development, acceptance
+│   └── setup/                           # local setup and Phase 4/5 acceptance
 ├── scripts/check-environment.ps1
 └── README.md
 ```
 
-**Not currently present:** `frontend/src/features/donations`, `matching`, `allocations`, `rescue`, or separate `ngo`/`volunteer`/`administrator` feature directories; `frontend/src/components`, `hooks`, `schemas`, `types`, `utils`, `constants`; `backend/src/shared`; Phase 5 operational modules except the donor dashboard. Existing role-specific pages are intentionally grouped in `features/profiles`. Such directories may be created **when used** in a future task, without moving working Phase 4 components.
+There is **no** currently implemented `frontend/src/features/ngo/` requirements management module, nor backend `NGORequirement`, `Allocation`, `RescueMission`, `ConfirmedReceipt` or `Notification` implementation. An NGO-specific workspace currently renders the existing generic `RoleWorkspace`. Only create new feature directories when Phase 6 code actually needs them.
 
 ## 5. Phase 4 integration: identity, security, API and UI
 
@@ -207,93 +199,94 @@ Bakhsh/
 - Authenticated: `GET /auth/me`, `POST /auth/logout`, `GET/PATCH /profiles/me`.
 - Role/owner specific: `GET/PATCH /donors/:id`, `/ngos/:id`, `/volunteers/:id`; `GET/POST /verifications/me`; `POST /verifications/me/documents`; authorized `GET /verifications/:id/documents/:documentId`.
 - Admin only: `GET /admin/verifications`, `GET /admin/verifications/:id`, `POST /admin/verifications/:id/decision`.
-- Read full contracts, payloads and error statuses in [API guidelines](../api/API_GUIDELINES.md). **Do not add Phase 5 API paths until a relevant feature is approved and implemented.**
+- Read full contracts, payloads and error statuses in [API guidelines](../api/API_GUIDELINES.md). **Phase 5 donation endpoints are implemented:** see sections 12–17 and [API guidelines](../api/API_GUIDELINES.md). Do not add Phase 6 endpoints until their actual use cases and authorization are designed.
 
 ### Existing frontend reuse
 
 `AuthContext` is the single frontend auth state; `ProtectedRoute` and `RoleProtectedRoute` handle navigation; `services/api/client.ts` sets consistent Authorization headers, error handling, and JSON/multipart API requests. New feature code must call feature API services rather than invoking `fetch` in reusable presentation components.
 
-## 6. Current database models: implemented vs proposed
+## 6. Actual database models, relationships and statuses
 
-**Current models declared in `backend/prisma/schema.prisma`:**
+**Source of truth:** `backend/prisma/schema.prisma` and ordered SQL migrations. All models below are currently declared in the schema:
 
-| Prisma model | Persisted table | Current role |
+| Prisma model | Table | Actual relationship or purpose |
 |---|---|---|
-| `Role` | `roles` | Canonical account role catalog |
-| `User` | `users` | Account identity, credential hash, contact, active status |
-| `Organization` | `organizations` | Donor/NGO organization owned by User |
-| `VolunteerProfile` | `volunteer_profiles` | One-to-one optional User relation |
-| `Verification` | `verifications` | User **or** organization verification subject and review status |
+| `Role` | `roles` | Role catalog; `RoleName` = DONOR, NGO, VOLUNTEER, ADMIN |
+| `User` | `users` | Identity, unique email, bcrypt hash, phone, active flag, FK to Role |
+| `Organization` | `organizations` | `type` = NGO or DONOR; `ownerId → User` (many orgs per user supported by schema) |
+| `VolunteerProfile` | `volunteer_profiles` | Optional one-to-one `userId → User` |
+| `Verification` | `verifications` | User **or** organization subject, optional reviewer |
 | `VerificationAudit` | `verification_audit` | Reviewer decision history |
 | `VerificationSubmissionEvent` | `verification_submission_events` | Submission/resubmission history |
-| `VerificationDocument` | `verification_documents` | Private-file metadata |
-| `AuthSession` | `auth_sessions` | Signed token session expiry and revocation |
-| `PasswordResetToken` | `password_reset_tokens` | Hashed single-use recovery tokens |
-| `Donation` | `donations` | Phase 5 Step 1 minimal donor-owned listing snapshot (not a full operational listing) |
-| `DonationEvent` | `donation_events` | Persisted, immutable-by-API donation history for dashboard activity |
+| `VerificationDocument` | `verification_documents` | Private local document metadata linked to Verification |
+| `AuthSession` | `auth_sessions` | User session UUID, expiry and revocation |
+| `PasswordResetToken` | `password_reset_tokens` | SHA-256 reset-token hash, expiry, single-use |
+| `Donation` | `donations` | `donorId → User`, food details, donor safety statement, pickup information, status, cancellation |
+| `DonationEvent` | `donation_events` | `donationId → Donation`, `actorId → User`, actual historical activity |
+| `FoodSafetyPassport` | `food_safety_passports` | UNIQUE `donationId → Donation`, immutable-by-application donor declaration snapshot, donor id/name and publication timestamp |
 
-A minimal `Donation` and `DonationEvent` schema now exists for the donor dashboard. **No** `FoodSafetyPassport`, `Allocation`, `RescueMission`, or `Notification` Prisma models or REST APIs exist. Step 2 adds only draft creation and private food details editing; no publication, allocation or cancellation endpoint. Do not infer full operational capability from the dashboard persistence schema.
+**Existing enum values** (do not create competing enums):
 
-**Key existing relationships:** `User → Role` many-to-one; `User → Organization` one-to-many by owner; `User → VolunteerProfile` zero-or-one; `Verification → User OR Organization` exactly one subject enforced in initial SQL migration; `Verification → VerificationAudit`, `VerificationSubmissionEvent`, `VerificationDocument` one-to-many; `User → AuthSession/PasswordResetToken` one-to-many. Retain the existing UUID IDs, uniqueness, foreign keys, index choices and deletion semantics. See [database design](../database/DATABASE_DESIGN.md) and migrations for authoritative definitions.
+- `RoleName`: `DONOR`, `NGO`, `VOLUNTEER`, `ADMIN`.
+- `OrganizationType`: `NGO`, `DONOR`.
+- `VerificationStatus`: `PENDING`, `APPROVED`, `REJECTED`, `NEEDS_INFO`. `NOT_SUBMITTED` is a derived missing-submission state, not persisted.
+- `DonationStatus`: `DRAFT`, `PENDING_REVIEW`, `AVAILABLE`, `ALLOCATED`, `COMPLETED`, `CANCELLED`, `REJECTED`, `EXPIRED`. Not all possible statuses have implemented transitions.
+- `DonationEventType`: `CREATED`, `UPDATED`, `PUBLISHED`, `ALLOCATED`, `COMPLETED`, `CANCELLED`.
+- `FoodCategory`: `COOKED_MEALS`, `BAKERY`, `FRUITS`, `VEGETABLES`, `DAIRY`, `PACKAGED_FOOD`, `OTHER`.
+- `FoodUnit`: `KILOGRAMS`, `GRAMS`, `LITRES`, `MILLILITRES`, `PIECES`, `PACKS`, `PORTIONS`.
+- `DietaryType`: `VEGETARIAN`, `NON_VEGETARIAN`; `AllergenDisclosure`: `DECLARED`, `NONE_KNOWN`, `UNKNOWN`.
+- `StorageCondition`: `REFRIGERATED`, `FROZEN`, `ROOM_TEMPERATURE`, `OTHER`; `PackagingCondition`: `SEALED`, `PROPERLY_PACKED`, `OPEN_CONTAINER`, `OTHER`.
 
-## 7. Phase 5 conceptual model boundaries — operational workflows **NOT implemented**
+The migrations already include initialization, registration, authentication/recovery, RBAC/audit, profile/verification documents, donor dashboard, food details, safety/pickup, allergen disclosure, and cancellation/passport. Dates are stored as timestamp instants with explicit offset-minute columns for the donor's provided local time; quantities use Prisma decimal fields. Foreign keys and audit tables cannot be renamed or rebuilt casually.
 
-Keep these responsibilities separate when proposing future schema changes:
+**Not present:** There is no `NGORequirement`, `Allocation`, `RescueMission`, `ConfirmedReceipt` or `Notification` Prisma model. These are Phase 6 / later domain proposals, **not current schema entities**. Do not infer real allocation commitments from the `ALLOCATED` enum value or `capacityKg` field.
 
-| Proposed concept | Distinct responsibility | Candidate relationship to consider (not yet approved) |
+## 7. Implemented donation boundaries and proposed Phase 6 relationships
+
+**Implemented and distinct today:**
+
+- **Donation:** One donor-owned `Donation` with a canonical status, quantity and explicit unit, safety declarations and textual pickup information. Food Details, Food Safety and Pickup update one DRAFT. Authorized publication atomically transitions `DRAFT → AVAILABLE`; authorized cancellation permits `DRAFT/AVAILABLE → CANCELLED` with reason and event. Published and allocated donations cannot be freely edited. An expired AVAILABLE listing is already ineligible for matching, even before its persisted status is updated.
+- **DonationEvent:** Persisted CREATED, UPDATED, PUBLISHED and CANCELLED events currently written by implemented operations; reserved ALLOCATED and COMPLETED event enum members do not imply implemented writers.
+- **FoodSafetyPassport:** Unique donation-linked immutable-at-publication snapshot of donor statements: food, allergens, preparation, storage, packaging, safe-use deadline, donor identity and planned pickup. This is **not** food safety certification or a receipt of delivered goods. Actual pickup/recipient/delivery confirmations are absent.
+
+**Phase 6 concepts requiring design/approval before implementation:**
+
+| Concept | Required separation | Proposed integration (NOT yet a model or endpoint) |
 |---|---|---|
-| **Donation** | Original surplus-food listing, later food quantity, source, pickup location/window, availability/expiry | **Implemented minimal dashboard fields**: donor `User`, title, status, optional safe-use deadline, timestamps. Organization association, quantity and full listing content remain undecided and unimplemented |
-| **DonationEvent** | Persisted donation lifecycle event for accurate recent activity | **Implemented minimal** event-to-donation and actor-to-user references; event writers for future donation actions are not implemented |
-| **FoodSafetyPassport** | Food-specific handling, storage, preparation, safe-use and traceability details | Linked to a `Donation` and possibly to separate batches; exact multiplicity **undecided** |
-| **Allocation** | Quantity reserved/assigned from a particular donation to a recipient | References a `Donation` and an NGO `Organization`; one donation may have multiple allocations |
-| **RescueMission** | Operational pickup, volunteer assignment, handover, transport and delivery proof | Links delivery activity to one or more allocations and an assigned `VOLUNTEER` `User`; **one-to-one vs consolidated missions undecided** |
-| **Notification** | Potential in-app record of alerts to a user about allocation, pickup, delivery or verification | **Not implemented;** evaluate whether it is necessary without email/SMS/third-party notification services |
+| **NGORequirement** | Food requested by a recipient NGO; **not** a Donation | Associate with existing `Organization` of type NGO; enforce ownership through its current `ownerId`, verification and account status; decide category, quantity/unit, location, urgency, requested window and lifecycle |
+| **Allocation** | Reserved quantity from a Donation to a particular NGO requirement/recipient | Associate with existing Donation and NGO Organization, optionally NGORequirement; enforce same-unit or explicit approved conversion, atomic availability checks, cancellation/reservation release and independent allocation statuses |
+| **RescueMission** | Collection, assignment and delivery operation | Associate with actual allocation(s) and an authorized VOLUNTEER identity; cardinality/assignment/reassignment and event history not decided |
+| **ConfirmedReceipt** | Quantity, observed condition and time **actually acknowledged** by recipient | Associate with actual Allocation and NGO/recipient identity; validate nonnegative quantity, units, status, authorization and preserve issues/events |
+| **Notification** | Optional in-app alert; not a source of authority | No notification persistence exists; decide whether the workflow actually needs it |
 
-Illustrative **concept map, not a database ERD**:
+**Ownership decisions already fixed:** `Donation.donorId` is the existing donor User owner, and `Organization.ownerId` is the current NGO account relationship. Do **not** introduce alternative donation owner IDs or duplicate organization/user tables. The `Donation` currently has no Organization FK; linking an NGO Requirement to an NGO Organization is a proposed new relationship, not an existing one.
 
-```text
-User (DONOR) ── creates ──> Donation ── describes food via ──> FoodSafetyPassport
-                               │
-                               └── has reserved quantities ──> Allocation ──> NGO Organization
-                                                                  │
-                                                        delivery/collection work
-                                                                  │
-                                                              RescueMission
-                                                                  │
-                                                         VOLUNTEER User
+**Critical allocation safety boundary:** Never allocate solely on `status=AVAILABLE`. Re-evaluate the existing publication/matching eligibility service, expiry and verification at allocation time, and lock/conditionally update the **same Donation row** used by publishing/cancellation. Atomically prevent over-allocation under concurrent requests. No implicit conversion between KG, portions, packs and pieces. Keep Allocation and RescueMission statuses separate from `DonationStatus`.
 
-User (all roles) ── already has ──> profiles / verification / auth sessions
-Notification ── OPTIONAL FUTURE CONCEPT, NOT IMPLEMENTED
-```
-
-**Separation is mandatory:** No large combined Donation/Allocation/Mission/Passport table. The minimal current Donation schema is not a substitute for an Allocation or RescueMission. A donation represents listed food; an allocation reserves part of it; a rescue mission records operations; the passport records food details and traceability. A donor may own several listings; each listing may require multiple partial allocations. **These are intended business distinctions, not an approval for any particular set of database foreign keys.**
-
-**Concurrency principle already documented in `ARCHITECTURE.md`:** Never allocate beyond availability, even under concurrent requests. Use a database transaction plus atomic conditional update/locking and tests. Existing `domain/services/donationRules.ts` has initial pure guard functions; it is not a full reservation engine.
-
-**Matching without external services:** Prefer explicit city, address and human-readable pickup location at first. An approximate Haversine helper exists, but there is no requirement to turn on web maps, geocoding, routing, PostGIS or a paid location API. Any optional location/map feature must remain useful without external accounts or keys.
+**Location policy:** Existing text-based pickup location, address and city are sufficient initially. Organization and VolunteerProfile have optional latitude/longitude fields, and a pure Haversine helper exists; there is no live map/geocoder or matching engine. Do not require paid maps, geocoding, location API keys or PostGIS.
 
 ## 8. Local-only infrastructure and secret policy
 
 **Required for development:** Node.js/npm, Git, a locally running PostgreSQL instance, backend environment variables, and local filesystem storage. Docker is **not required** on a developer laptop. CI temporarily uses a disposable PostgreSQL service container; this is a CI implementation detail, not an added developer dependency.
 
-**No Phase 5 integration without approval:** Cloudflare, AWS, Firebase, Cloudinary, Google Maps API, paid/external AI, email, SMS, WhatsApp, Redis, external file storage, external auth, or services requiring an external account/API key.
+**No Phase 6 external integration without approval:** Cloudflare, AWS, Firebase, Cloudinary, Google Maps API, paid/external AI, email, SMS, WhatsApp, Redis, external file storage, external auth, or services requiring an external account/API key.
 
 **Existing backend environment keys** (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `FRONTEND_URL`. **Existing frontend public key** (`frontend/.env.example`): `VITE_API_BASE_URL`. Controlled first-admin CLI additionally reads operator-only `ADMIN_BOOTSTRAP_CONFIRM`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_PHONE`, and `ADMIN_BOOTSTRAP_PASSWORD`.
 
 - Never put `DATABASE_URL`, `JWT_SECRET` or admin bootstrap credentials in `VITE_*` variables, frontend files, documentation examples containing real values, or version control.
-- Reuse one JWT signer, configured in `backend/src/server.ts`. Do not generate a second auth secret/system for Phase 5.
+- Reuse one JWT signer, configured in `backend/src/server.ts`. Do not generate a second auth secret/system for Phase 6.
 - Keep private files under gitignored backend `.local/`, outside public frontend/source directories; enforce authorization on every download.
 - Current file validation uses file signatures and a 5 MiB limit; it is not malware scanning. Do not claim production hardening is complete.
 - Local development password reset links are not sent via email; production delivery is absent by design.
 - Avoid logging reset tokens, passwords, JWTs and SQL secrets. CI uses short-lived randomly generated test secrets, masked in job logs.
 
-## 9. Testing and quality gates
+## 9. Testing, versions and quality gates
 
-**Existing CI** (`.github/workflows/ci.yml`) on push/PR: install, Prisma generate/validate, apply migrations to disposable PostgreSQL, seed roles, bootstrap ephemeral first admin, TypeScript check, ESLint, frontend/backend Vitest tests, both production builds, install Chromium, run Playwright.
+**Verified repository dependency declarations:** frontend React ^19.1.1, React Router ^7.9.1, Vite ^6.3.6, Tailwind ^4.1.13, TypeScript ^5.9.2, Zod ^4.1.5; backend Express ^5.1.0, Prisma and `@prisma/client` **6.16.2** (exact pin), bcrypt ^6.0.0, Zod ^4.1.5, jsonwebtoken ^9.0.2, multer ^2.0.2; tests Vitest ^3.2.4, Supertest ^7.1.4, React Testing Library ^16.3.0 and Playwright ^1.55.0. A caret allows compatible updates, so the lockfile/actual install may differ. No committed `package-lock.json` was visible in the inspected tree.
 
-**Latest verified prior code baseline:** [GitHub Actions run #17](https://github.com/MahreenAbbas923/Bakhsh/actions/runs/49762168334) passed Phase 4 tests and builds. This documentation-only change does not independently re-prove application behavior.
+**CI:** `.github/workflows/ci.yml` uses Node 22 and temporary PostgreSQL **16** with a generated masked JWT secret and ephemeral bootstrap administrator. It executes generation, Prisma schema validation, migrate deploy, seed, admin bootstrap, TypeScript, ESLint, frontend/backend Vitest, both production builds and Chromium Playwright. **Last verified Phase 5 integration:** [run #34](https://github.com/MahreenAbbas923/Bakhsh/actions/runs/49867083913) succeeded with 36 frontend, 133 backend and 11 Playwright tests (180 total). This is the inspected latest known baseline, not proof of future Phase 6 code.
 
-**Common commands:**
+**Root commands:**
 
 ```bash
 npm install
@@ -308,24 +301,22 @@ npm run test:e2e
 npm run dev
 ```
 
-Developer laptop setup details are in [DEVELOPMENT_SETUP.md](../setup/DEVELOPMENT_SETUP.md). Do not reset or destroy an existing development database just to make tests pass. Use isolated test fixtures/database.
+Use `npm run db:validate -w backend` for explicit Prisma schema validation, and `npx prisma migrate deploy --schema backend/prisma/schema.prisma` for CI migration application. Do **not** use `prisma migrate reset` or delete existing local data to pass Phase 6 tests. Use isolated fixtures and additive reviewed migrations.
 
-**For every new Phase 5 business module:** verify role/ownership isolation, invalid input, food expiry/storage rules, partial quantity handling, concurrent allocation attempts and race conditions, safe state transitions, successful/failed delivery, and traceability consistency at domain, repository, API and browser levels as appropriate.
+**New Phase 6 test requirements:** two distinct NGO accounts, owned/foreign requirement access, suspended/unverified account behavior, valid/invalid quantity and unit, donation lifecycle/expiry exclusion, double reservation concurrency, overflow/over-allocation prevention, cancellation/rollback, receipts authorized only for allocated recipients, volunteer assignment rules if built, recorded audit/traceability and cross-role access. Add relevant browser acceptance only after real workflows exist.
 
-## 10. Open architectural decisions — approval required before implementation
+## 10. Phase 6 architectural decisions to settle before migrations
 
-1. **Who owns Donation?** Individual `User`, donor `Organization`, or a donor/organization polymorphic subject? Define single ownership rule and permissions.
-2. **Food unit/quantity precision:** Portions vs weight, decimal precision, unit conversions, partial allocations, cancellation and minimum quantities.
-3. **Food safety:** Passport per listing vs per batch; mandatory fields, expiry/time zones, hygiene requirements, handling and rejection policy.
-4. **Allocation lifecycle:** NGO eligibility, reservation expiry, release/rollback behavior, capacity constraints, transaction isolation, state machine and audit evidence.
-5. **Mission cardinality:** One allocation ↔ one mission, or consolidation of several allocations into a volunteer trip; assignment and reassignment authorization; pickup/delivery proof.
-6. **Location/matching:** Exact text-only matching rule vs optional geospatial enrichment; privacy of addresses; whether consent is needed for sharing pickup location.
-7. **Notification policy:** Whether a database-only in-app notification is needed at all; who may receive which details; no external messaging.
-8. **Verification linkage:** Whether a verified account/organization is mandatory before donating, receiving, allocating, or volunteering.
-9. **Retention/operations:** Audit retention, account deletion/anonymization, donated-food traceability retention, document malware scanning and backup policy.
-10. **Historical documentation:** Keep existing `ARCHITECTURE.md` for its valid modular-monolith and concurrency principles, while using this file as the comprehensive central reference. Review any future functional or dependency change explicitly.
+1. **NGO Requirement owner:** use existing `Organization(type=NGO)` with `ownerId → User`. Determine eligibility (verification approval, active user, organizations possibly multiple per account), allowed NGO profile fields, and one-organization-per-requirement ownership.
+2. **Requirement data contract:** category, quantity and canonical `FoodUnit`, dietary/allergen constraints, delivery location, needed-by time, priority and lifecycle. Decide what mandatory fields are genuinely necessary; do not turn requests into donor donations.
+3. **Matching eligibility:** reuse `DonationPublicationRepository.isMatchingEligible` and established donor verification. Define NGO verification, date overlap, compatibility, matching status and how to expose available donations without leaking donor contact/private information.
+4. **Allocation semantics:** separate `Allocation` model/statuses, recipient Organization and optional requirement link, decimal precision, unit compatibility, partial allocations, remaining quantity, unique constraints, concurrency, reservations/timeouts, rejected/expired cancellation and audit records. Use PostgreSQL transactions/locking on Donation and ensure published donation cannot be cancelled while real commitments exist without a controlled release.
+5. **Mission and receipt boundaries:** clarify whether one mission serves one or multiple allocations, who assigns volunteers, identity and evidence at pickup/delivery, recipient confirmation and issues. No fabricated events or one-to-one assumptions.
+6. **Security and privacy:** authenticated NGO-only CRUD, hard owner checks via Organization, ADMIN-only reviews, safe public donation disclosure, no donor role escalation, no recipient confirmation by donor and no accidental public image/private verification document exposure.
+7. **Compatibility/migration strategy:** preserve existing Donation statuses, FK relationships, saved passport JSON schema and history; add only new tables/fields after contract approval with appropriate indexes/constraints, migrations and tests. No data reset or renaming.
+8. **Local-only services:** existing PostgreSQL, filesystem, JWT and text address suffice. No maps, SMS, email, Cloudinary, AWS, Redis or new secrets without explicit approval.
 
-**Phase 5 Step 1 decision:** The donor dashboard specifically requires persisted counts and events, so a minimal donor-owned Donation status snapshot and DonationEvent append-only-by-API history are included. This does **not** approve allocations, passports, missions or creation APIs. Existing auth and migration history remain unchanged.
+**Step 6 preparation ends at inspection/documentation.** This section records pending decisions rather than silently approving a Phase 6 implementation.
 
 ## 11. Documentation maintenance contract
 
