@@ -1,6 +1,8 @@
 import {Routes,Route} from 'react-router-dom';
 import {SiteLayout} from './layouts/SiteLayout';
 import {ProtectedRoute} from './ProtectedRoute';
+import {RoleProtectedRoute} from './RoleProtectedRoute';
+import {RoleWorkspace} from '../features/authentication/RoleWorkspace';
 import {LandingPage} from '../features/home/LandingPage';
 import {NotFoundPage} from '../features/home/NotFoundPage';
 import {RegistrationPage} from '../features/authentication/RegistrationPage';
@@ -16,6 +18,10 @@ export function AppRouter(){
   <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
   <Route path="/reset-password" element={<ResetPasswordPage/>}/>
   <Route element={<ProtectedRoute/>}><Route path="/account" element={<AccountPage/>}/></Route>
+  <Route element={<RoleProtectedRoute allowed={['DONOR']}/>}><Route path="/workspace/donor" element={<RoleWorkspace/>}/></Route>
+  <Route element={<RoleProtectedRoute allowed={['NGO']}/>}><Route path="/workspace/ngo" element={<RoleWorkspace/>}/></Route>
+  <Route element={<RoleProtectedRoute allowed={['VOLUNTEER']}/>}><Route path="/workspace/volunteer" element={<RoleWorkspace/>}/></Route>
+  <Route element={<RoleProtectedRoute allowed={['ADMIN']}/>}><Route path="/workspace/admin" element={<RoleWorkspace/>}/></Route>
   <Route path="*" element={<NotFoundPage/>}/>
  </Route></Routes>;
 }

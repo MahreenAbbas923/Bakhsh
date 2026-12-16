@@ -2,12 +2,14 @@ import {loadEnv} from './config/env.js';
 import {createApp} from './app.js';
 import {PrismaUserRepository} from './infrastructure/database/repositories/PrismaUserRepository.js';
 import {PrismaAuthRepository} from './infrastructure/database/repositories/PrismaAuthRepository.js';
+import {PrismaAuthorizationRepository} from './infrastructure/database/repositories/PrismaAuthorizationRepository.js';
 import {RegisterUser} from './application/use-cases/RegisterUser.js';
 import {LoginUser} from './application/use-cases/LoginUser.js';
 import {LogoutUser} from './application/use-cases/LogoutUser.js';
 import {GetCurrentUser} from './application/use-cases/GetCurrentUser.js';
 import {RequestPasswordReset} from './application/use-cases/RequestPasswordReset.js';
 import {ResetPassword} from './application/use-cases/ResetPassword.js';
+import {AuthorizeResources} from './application/use-cases/AuthorizeResources.js';
 import {JwtTokenIssuer} from './infrastructure/auth/JwtTokenIssuer.js';
 import {DevResetLinkSink,DisabledResetLinkSink} from './infrastructure/auth/DevResetLinkSink.js';
 import {prisma} from './infrastructure/database/prisma/client.js';
@@ -17,6 +19,7 @@ const tokens=new JwtTokenIssuer(env.JWT_SECRET,env.JWT_EXPIRES_IN);
 const sink=env.NODE_ENV==='development'?new DevResetLinkSink(env.FRONTEND_URL):new DisabledResetLinkSink();
 const app=createApp(env,{
  registerUser:new RegisterUser(users),sessions,tokens,
+ authorization:new AuthorizeResources(new PrismaAuthorizationRepository()),
  auth:{
   login:new LoginUser(users,sessions,tokens),
   logout:new LogoutUser(sessions),

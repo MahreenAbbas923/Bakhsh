@@ -15,6 +15,7 @@ enum VerificationStatus {
   PENDING
   APPROVED
   REJECTED
+  NEEDS_INFO
 }
 enum OrganizationType {
   NGO
@@ -42,6 +43,7 @@ model User {
   reviewed Verification[] @relation("VerificationReviewer")
   authSessions AuthSession[]
   passwordResetTokens PasswordResetToken[]
+  verificationAuditEntries VerificationAudit[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   @@index([roleId])
@@ -96,6 +98,7 @@ model Verification {
   updatedAt DateTime @updatedAt @map("updated_at")
   @@index([status])
   @@index([userId])
+  auditEntries VerificationAudit[]
   @@index([organizationId])
   @@map("verifications")
 }
@@ -121,4 +124,19 @@ model PasswordResetToken {
   @@index([userId])
   @@index([expiresAt])
   @@map("password_reset_tokens")
+}
+
+model VerificationAudit {
+ id String @id @default(uuid()) @db.Uuid
+ verificationId String @map("verification_id") @db.Uuid
+ verification Verification @relation(fields:[verificationId],references:[id],onDelete:Restrict)
+ reviewerId String @map("reviewer_id") @db.Uuid
+ reviewer User @relation(fields:[reviewerId],references:[id],onDelete:Restrict)
+ previousStatus VerificationStatus @map("previous_status")
+ newStatus VerificationStatus @map("new_status")
+ notes String @db.VarChar(1000)
+ createdAt DateTime @default(now()) @map("created_at")
+ @@index([verificationId])
+ @@index([reviewerId])
+ @@map("verification_audit")
 }
