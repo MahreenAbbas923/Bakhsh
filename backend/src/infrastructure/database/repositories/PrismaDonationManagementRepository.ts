@@ -1,6 +1,5 @@
 import {Prisma} from '@prisma/client';
 import {prisma} from '../prisma/client.js';
-import {DomainError} from '../../../domain/errors/DomainError.js';
 import {assertCanCancelDonation,canCancelDonation,canEditDonation,isEffectivelyExpired} from '../../../domain/services/donationLifecycle.js';
 import type {DonationManagementRepository,DonationSummary,DonationManagementDetail,PassportView} from '../../../domain/repositories/DonationManagementRepository.js';
 
