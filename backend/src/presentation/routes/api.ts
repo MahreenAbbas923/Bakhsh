@@ -19,13 +19,15 @@ export function createApiRouter(deps?:RouteDependencies){
  const resetLimiter=rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
  if(deps){
   router.post('/auth/register',limiter,validateRegistration,registerController(deps.registerUser));
-  if(deps.auth&&deps.tokens&&deps.sessions){
+  if(deps.tokens&&deps.sessions){
    const auth=requireAuth(deps.tokens,deps.sessions);
+   if(deps.auth){
    router.post('/auth/login',limiter,validateLogin,loginController(deps.auth.login));
    router.get('/auth/me',auth,currentUserController(deps.auth.current));
    router.post('/auth/logout',auth,logoutController(deps.auth.logout));
    router.post('/auth/forgot-password',resetLimiter,validateForgotPassword,forgotController(deps.auth.forgot));
    router.post('/auth/reset-password',resetLimiter,validateResetPassword,resetController(deps.auth.reset));
+   }
    if(deps.authorization){
     const c=authorizationController(deps.authorization);
     router.get('/donors/:id',auth,requireRole('DONOR'),c.donorGet);
