@@ -3,7 +3,7 @@
 **Status:** Central architecture reference for the existing Bakhsh repository and future design reviews  
 **Reviewed:** 2026-12-16  
 **Repository:** `MahreenAbbas923/Bakhsh`  
-**Implementation snapshot:** Phase 4 completed; Phase 5 Step 1 donor dashboard and Step 2 donation wizard Food Details drafts implemented. Food safety, pickup, publication, allocation and rescue workflows remain unimplemented.  
+**Implementation snapshot:** Phase 4 complete; Phase 5 Step 1 donor dashboard, Step 2 Food Details drafts, and Step 3 Food Safety/Pickup wizard implemented. Publishing, allocation, recipient matching, and rescue workflows remain unimplemented.  
 **Existing architecture foundation:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 > **Reading rule:** Before making a feature, schema, API, dependency or deployment change, consult this document, the current Prisma schema, and the related API/database documentation. A design proposal in this document is not automatically an implemented capability or approval to alter the architecture.
@@ -363,3 +363,21 @@ This step extends the **existing** `Donation` model. It does not create another 
 **Architecture:** Presentation `donationDraftController` → application `ManageDonationDraft` and strict Zod `foodDetailsSchema` → domain repository interface `DonationDraftRepository` → infrastructure `PrismaDonationDraftRepository` and local file adapter. Existing `DonationStatus`, `DonationEvent`, authentication, authorization, dashboard read model, and error envelope are reused.
 
 **Migration:** `20261216200000_donation_food_details` adds enum types, nullable draft fields, image metadata constraints and indexes without resetting or overwriting existing records. The three-step wizard **does not** create published donations. Step 3 of Phase 5 and remaining wizard forms are out of scope.
+
+## 14. Phase 5 Step 3 — food safety, pickup and draft review (implemented)
+
+**Existing donation lifecycle remains unchanged:** all three wizard forms operate on the same donor-owned `Donation` with status `DRAFT`. The Food Details form from Step 2 is retained. The new step-specific routes are `PATCH /api/donations/:id/food-safety` and `PATCH /api/donations/:id/pickup`, protected by the same Bearer JWT/session middleware, DONOR role guard and owner-only Prisma repository. Updates append actual `DonationEvent` UPDATED records; they never create a second Donation or publish the listing.
+
+**Food Safety declaration** is a donor-supplied statement, not an inspection, safety guarantee, certification or automatically generated safe-use period. It stores preparation timestamp, applicable safe-use deadline (the existing `safeUseBy` field), categorical storage/packaging conditions, optional explanations, and a mandatory handling confirmation recorded as `handlingDeclaredAt` on the server. Storage enums: `REFRIGERATED`, `FROZEN`, `ROOM_TEMPERATURE`, `OTHER`. Packaging enums: `SEALED`, `PROPERLY_PACKED`, `OPEN_CONTAINER`, `OTHER`. OTHER requires a donor explanation.
+
+**Pickup** records an explicitly named pickup location, city, text address/landmark, start/end timestamps, contact person/phone and collection instructions. No external geocoder, map, routing API, cloud services or new API keys are used.
+
+**Time precision and donor selection:** API accepts RFC 3339-style date-time strings with an **explicit UTC offset** such as `2030-06-01T10:15:00+05:00` (naive strings without offset are rejected). Backend parses as an instant and stores UTC PostgreSQL `TIMESTAMP(3)`; offset minutes are persisted alongside preparation, deadline, pickup start and pickup end so a subsequent browser session can display the donor's submitted local wall time, even in a different timezone. Invalid dates/time fields and impossible offsets are rejected. The frontend uses date/time and datetime-local inputs converted to explicit offsets; no silent conversion to an arbitrary timezone occurs.
+
+**Authoritative checks:** deadline strictly later than preparation, pickup end strictly later than pickup start, window end in the future, pickup start no earlier than preparation, and pickup end no later than declared safe-use deadline. The safe-use deadline must remain future when pickup is saved; a separate publishing workflow has not yet been implemented. Editing food safety cannot silently invalidate an existing pickup window. Database constraints on the Donation row provide additional ordering checks; repository methods lock the donor-owned draft and update events transactionally.
+
+**Frontend UX:** `/donations/new` or `/donations/:id/edit` is the existing three-step wizard with Food Details, Food Safety, Pickup, and a read-only final **Review** panel. Users can save each stage, move backwards/forwards, leave, reopen, edit and review. Review never publishes. Existing Phase 4 authentication, dashboard, and centralized API client are reused. No `FoodSafetyPassport` Prisma model was added: these are initial donor-declared fields on Donation; a separate passport for actual traceability remains a later architectural decision.
+
+**Migration:** `20261216210000_donation_safety_pickup` is an additive migration with nullable fields to preserve existing records, new enums, four offset columns, and date-order check constraints. There are no schema or migration changes to account ownership or sessions.
+
+**Not in scope:** food safety certification, photo-based safety inference, publish button, public listing, volunteer assignment, recipient allocation, automated matching or delivery. Do not start Phase 5 Step 4 until the three-step draft workflow is verified.

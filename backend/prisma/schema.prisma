@@ -210,6 +210,19 @@ enum DietaryType {
  NON_VEGETARIAN
 }
 
+enum StorageCondition {
+ REFRIGERATED
+ FROZEN
+ ROOM_TEMPERATURE
+ OTHER
+}
+enum PackagingCondition {
+ SEALED
+ PROPERLY_PACKED
+ OPEN_CONTAINER
+ OTHER
+}
+
 enum DonationEventType {
  CREATED
  UPDATED
@@ -237,6 +250,26 @@ model Donation {
  imageMimeType String? @map("image_mime_type") @db.VarChar(50)
  imageSizeBytes Int? @map("image_size_bytes")
  status DonationStatus @default(DRAFT)
+ // Donor-declared food-safety details: not an independent certification.
+ preparedAt DateTime? @map("prepared_at")
+ preparedOffsetMinutes Int? @map("prepared_offset_minutes")
+ safeUseOffsetMinutes Int? @map("safe_use_offset_minutes")
+ storageCondition StorageCondition? @map("storage_condition")
+ storageDetails String? @map("storage_details") @db.VarChar(500)
+ packagingCondition PackagingCondition? @map("packaging_condition")
+ packagingDetails String? @map("packaging_details") @db.VarChar(500)
+ handlingDeclaredAt DateTime? @map("handling_declared_at")
+ // Text-only pickup details, no geocoding or external service.
+ pickupLocation String? @map("pickup_location") @db.VarChar(160)
+ pickupCity String? @map("pickup_city") @db.VarChar(100)
+ pickupAddress String? @map("pickup_address") @db.VarChar(500)
+ pickupStartAt DateTime? @map("pickup_start_at")
+ pickupStartOffsetMinutes Int? @map("pickup_start_offset_minutes")
+ pickupEndAt DateTime? @map("pickup_end_at")
+ pickupEndOffsetMinutes Int? @map("pickup_end_offset_minutes")
+ pickupContactPerson String? @map("pickup_contact_person") @db.VarChar(120)
+ pickupContactPhone String? @map("pickup_contact_phone") @db.VarChar(20)
+ pickupInstructions String? @map("pickup_instructions") @db.VarChar(1000)
  safeUseBy DateTime? @map("safe_use_by")
  createdAt DateTime @default(now()) @map("created_at")
  updatedAt DateTime @updatedAt @map("updated_at")

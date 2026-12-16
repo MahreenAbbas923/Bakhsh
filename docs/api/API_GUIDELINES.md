@@ -73,3 +73,47 @@ All routes below require existing Bearer authentication, a live server-side sess
 **JSON food-details DTO:** `{"foodName":"Cooked rice","foodCategory":"COOKED_MEALS","description":"Prepared today","quantity":12.5,"unit":"PORTIONS","dietaryType":"VEGETARIAN","dietaryDetails":"No meat","allergens":["Wheat"]}`. Required: food name (2–160 chars), category (canonical `FoodCategory` enum), numeric quantity greater than zero with up to three decimal places, explicit unit (canonical `FoodUnit` enum), vegetarian/non-vegetarian type (canonical `DietaryType`). `description` and `dietaryDetails` may be `null`; allergens must be a declared list of up to 20 unique strings (empty array permitted). Client-provided `donorId`, `status`, `role`, `imageStorageName` and unknown fields are rejected. Image metadata in responses includes filename, MIME and size, never private storage name/path. Images cannot be accessed via public static URLs.
 
 **Scope:** Draft creation and edit only; no publish, food-safety, pickup, recipient matching, allocation or rescue endpoint in Step 2.
+
+## Phase 5 Step 3 — Food Safety and Pickup draft updates
+
+Both operations reuse `/api/donations/:id`, the existing DONOR role guard, session authentication and record-ownership restriction. Successful response: `{ "data": DonationDraft }` with nested `foodSafety` and `pickup` data. A different donor receives 404, a non-donor 403, an unauthenticated request 401.
+
+| Method | Path | Purpose |
+|---|---|---|
+| PATCH | `/api/donations/:id/food-safety` | Record donor food safety declaration in the same DRAFT |
+| PATCH | `/api/donations/:id/pickup` | Save pickup location/contact/window on same DRAFT |
+
+**Food safety payload example** (date-times must contain explicit UTC offsets):
+
+```json
+{
+ "preparedAt":"2030-06-01T10:15:00+05:00",
+ "safeUseBy":"2030-06-01T18:30:00+05:00",
+ "storageCondition":"REFRIGERATED",
+ "storageDetails":"Stored cold since preparation",
+ "packagingCondition":"SEALED",
+ "packagingDetails":"Food-grade sealed container",
+ "handlingConfirmed":true
+}
+```
+
+**Pickup payload example:**
+
+```json
+{
+ "pickupLocation":"Main entrance",
+ "city":"Islamabad",
+ "address":"Building 3, Street 4, F-8",
+ "pickupStartAt":"2030-06-01T14:00:00+05:00",
+ "pickupEndAt":"2030-06-01T16:00:00+05:00",
+ "contactPerson":"Pickup coordinator",
+ "contactPhone":"+923001234567",
+ "instructions":"Call the contact at the gate"
+}
+```
+
+Backend Zod and domain validation require: valid offset-aware date-times, safe-use later than preparation, valid storage/packaging conditions (OTHER needs explanatory details), explicit `handlingConfirmed:true`, nonempty pickup address/location/city/contact person, valid E.164-style contact phone, pickup end later than start and in the future, pickup start at or after preparation, pickup end at or before safe-use, and a future safe-use deadline when saving pickup. Existing pickup cannot silently be invalidated by editing safety. Unknown fields including donorId and status are rejected.
+
+Dates are stored as UTC instants with separate submitted offset minutes and returned with the donor's preserved wall time and explicit offset. No implicit timezone is guessed from an address. `handlingDeclaredAt` is a record of what the donor confirmed, **not independent food safety certification**.
+
+**Scope:** No publish endpoint. The three editable wizard stages are followed by a read-only review, which does not change DRAFT status. No separate FoodSafetyPassport, Allocation or RescueMission is created.

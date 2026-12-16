@@ -11,7 +11,7 @@ const saved:DonationDraft={
  id:'11111111-1111-4111-8111-111111111111',status:'DRAFT',foodName:'Fresh cooked meals',
  foodCategory:'COOKED_MEALS',description:'Ready to share',quantity:8.5,unit:'PORTIONS',
  dietaryType:'VEGETARIAN',dietaryDetails:'No meat',allergens:['Milk','Wheat'],
- image:null,createdAt:'2026-12-16T00:00:00.000Z',updatedAt:'2026-12-16T00:00:00.000Z',
+ image:null,foodSafety:null,pickup:null,createdAt:'2026-12-16T00:00:00.000Z',updatedAt:'2026-12-16T00:00:00.000Z',
 };
 function mount(path='/donations/new'){
  return render(<MemoryRouter initialEntries={[path]}><Routes>

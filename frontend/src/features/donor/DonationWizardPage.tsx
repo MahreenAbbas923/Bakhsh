@@ -2,6 +2,10 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {ApiError} from '../../services/api/client';
 import {createDonationDraft,updateDonationFoodDetails,getDonationDraft,getDonationImage,uploadDonationImage,FOOD_CATEGORIES,FOOD_UNITS,DIETARY_TYPES,type FoodCategory,type FoodUnit,type DietaryType,type FoodDetailsInput,type DonationDraft} from '../../services/api/donationDrafts';
+import {DonationSafetyStep} from './DonationSafetyStep';
+import {DonationPickupStep} from './DonationPickupStep';
+import {emptySafety,emptyPickup,savedSafetyToFields,savedPickupToFields,safetyPayload,pickupPayload,type SafetyFields,type PickupFields} from './wizardSchedule';
+import {updateDonationFoodSafety,updateDonationPickup} from '../../services/api/donationDrafts';
 import './donationWizard.css';
 
 const categories:Record<FoodCategory,string>={COOKED_MEALS:'Cooked meals',BAKERY:'Bakery',FRUITS:'Fruits',VEGETABLES:'Vegetables',DAIRY:'Dairy',PACKAGED_FOOD:'Packaged food',OTHER:'Other'};
@@ -32,13 +36,15 @@ export function DonationWizardPage(){
  const [form,setForm]=useState<Fields>(blank),[file,setFile]=useState<File|null>(null);
  const [draft,setDraft]=useState<DonationDraft|null>(null),[preview,setPreview]=useState<string|null>(null);
  const [loading,setLoading]=useState(!!id),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [step,setStep]=useState<1|2>(1);
+ const [step,setStep]=useState<1|2|3|4>(1);
+ const [safety,setSafety]=useState<SafetyFields>(emptySafety);
+ const [pickup,setPickup]=useState<PickupFields>(emptyPickup);
  const change=<K extends keyof Fields>(key:K,value:Fields[K])=>setForm(previous=>({...previous,[key]:value}));
  useEffect(()=>{
-  if(!id){setForm(blank);setDraft(null);setFile(null);setStep(1);setLoading(false);return;}
+  if(!id){setForm(blank);setDraft(null);setFile(null);setSafety(emptySafety);setPickup(emptyPickup);setStep(1);setLoading(false);return;}
   if(draft?.id===id){setLoading(false);return;}
   let alive=true;setLoading(true);setError('');setStep(1);
-  getDonationDraft(id).then(result=>{if(alive){setDraft(result.data);setForm(fromDraft(result.data));}}).catch(err=>{if(alive)setError(err instanceof ApiError?err.message:'Unable to load draft');}).finally(()=>{if(alive)setLoading(false);});
+  getDonationDraft(id).then(result=>{if(alive){setDraft(result.data);setForm(fromDraft(result.data));setSafety(result.data.foodSafety?savedSafetyToFields(result.data.foodSafety):emptySafety);setPickup(result.data.pickup?savedPickupToFields(result.data.pickup):emptyPickup);}}).catch(err=>{if(alive)setError(err instanceof ApiError?err.message:'Unable to load draft');}).finally(()=>{if(alive)setLoading(false);});
   return()=>{alive=false;};
  },[id]);
  useEffect(()=>{
@@ -64,13 +70,52 @@ export function DonationWizardPage(){
   }catch(err){setError(err instanceof ApiError?err.message:'Unable to save donation draft. Try again.');}
   finally{setSaving(false);}
  }
+ async function saveSafety(continueNext:boolean){
+  if(!draft){setError('Save Food Details before continuing.');setStep(1);return;}
+  setSaving(true);setError('');setNotice('');
+  try{
+   const payload=safetyPayload(safety);
+   const result=await updateDonationFoodSafety(draft.id,payload);
+   setDraft(result.data);setNotice('Food safety declaration saved to your draft.');
+   if(continueNext)setStep(3);
+  }catch(err){setError(err instanceof ApiError?err.message:err instanceof Error?err.message:'Unable to save food safety details.');}
+  finally{setSaving(false);}
+ }
+ async function savePickup(continueNext:boolean){
+  if(!draft?.foodSafety){setError('Save Food Safety before pickup details.');setStep(2);return;}
+  setSaving(true);setError('');setNotice('');
+  try{
+   const payload=pickupPayload(pickup,draft.foodSafety);
+   const result=await updateDonationPickup(draft.id,payload);
+   setDraft(result.data);setNotice('Pickup details saved to your draft.');
+   if(continueNext)setStep(4);
+  }catch(err){setError(err instanceof ApiError?err.message:err instanceof Error?err.message:'Unable to save pickup details.');}
+  finally{setSaving(false);}
+ }
+ const move=(next:1|2|3|4)=>{setError('');setNotice('');setStep(next);};
  const submit=(e:FormEvent)=>{e.preventDefault();void save(false);};
  if(loading)return <section className="wizard-shell"><div role="status" className="wizard-panel">Loading donation draft…</div></section>;
  return <section className="wizard-shell"><div className="wizard-panel">
   <div className="eyebrow">DONOR · NEW DONATION</div><h1>Create a <span>donation.</span></h1><p>Your food details are saved privately. Your donation will not be published at this stage.</p>
-  <nav className="wizard-steps" aria-label="Donation wizard progress"><span className={step===1?'active':''}>1. Food details</span><span className={step===2?'active':''}>2. Food safety</span><span>3. Pickup details</span></nav>
+  <nav className="wizard-steps" aria-label="Donation wizard progress">
+   <button type="button" className={step===1?'active':''} onClick={()=>move(1)}>1. Food details</button>
+   <button type="button" className={step===2?'active':''} disabled={!draft} onClick={()=>move(2)}>2. Food safety</button>
+   <button type="button" className={step===3?'active':''} disabled={!draft?.foodSafety} onClick={()=>move(3)}>3. Pickup details</button>
+   <button type="button" className={step===4?'active':''} disabled={!draft?.foodSafety||!draft?.pickup} onClick={()=>move(4)}>4. Review</button>
+  </nav>
   {error&&<div className="reg-error" role="alert">{error}</div>}{notice&&<p role="status" className="wizard-success">{notice}</p>}
-  {step===2?<div className="wizard-next"><h2>Food details saved</h2><p>Food safety is the next wizard stage. Its form is intentionally not implemented in this step. Your draft is saved and you can return to edit it at any time.</p><button className="btn outline" type="button" onClick={()=>setStep(1)}>← Back to food details</button><Link className="btn primary" to="/workspace/donor">Back to dashboard</Link></div>:
+  {step===2?<DonationSafetyStep value={safety} onChange={setSafety} onBack={()=>move(1)} onSave={()=>void saveSafety(false)} onNext={()=>void saveSafety(true)} busy={saving}/>:
+   step===3?<DonationPickupStep value={pickup} onChange={setPickup} onBack={()=>move(2)} onSave={()=>void savePickup(false)} onNext={()=>void savePickup(true)} busy={saving}/>:
+   step===4&&draft?.foodSafety&&draft.pickup?<section className="wizard-review" aria-label="Donation review">
+     <h2>Review your saved donation</h2>
+     <p>Your donation remains a <strong>private DRAFT</strong>. Publishing is not part of this wizard step, and completing review does not make it available to NGOs.</p>
+     <div className="wizard-review-list">
+      <article><h3>Food details</h3><p><strong>Food:</strong> {draft.foodName}</p><p><strong>Category:</strong> {categories[draft.foodCategory]}</p><p><strong>Quantity:</strong> {draft.quantity} {units[draft.unit]}</p><p><strong>Dietary type:</strong> {diet[draft.dietaryType]}</p><p><strong>Allergens declared:</strong> {draft.allergens.length?draft.allergens.join(', '):'None declared'}</p></article>
+      <article><h3>Food safety declaration</h3><p><strong>Prepared:</strong> {draft.foodSafety.preparedAt}</p><p><strong>Safe-use deadline:</strong> {draft.foodSafety.safeUseBy}</p><p><strong>Storage:</strong> {draft.foodSafety.storageCondition.replaceAll('_',' ')}</p><p><strong>Packaging:</strong> {draft.foodSafety.packagingCondition.replaceAll('_',' ')}</p><p>Declared by donor; not independently certified.</p></article>
+      <article><h3>Pickup</h3><p><strong>Location:</strong> {draft.pickup.pickupLocation}, {draft.pickup.city}</p><p><strong>Address:</strong> {draft.pickup.address}</p><p><strong>Window:</strong> {draft.pickup.pickupStartAt} – {draft.pickup.pickupEndAt}</p><p><strong>Contact:</strong> {draft.pickup.contactPerson}, {draft.pickup.contactPhone}</p></article>
+     </div>
+     <div className="wizard-actions"><button className="btn outline" type="button" onClick={()=>move(3)}>← Edit pickup</button><Link className="btn primary" to="/workspace/donor">Save & leave draft</Link></div>
+    </section>:
   <form onSubmit={submit} noValidate><div className="wizard-grid">
    <label className="reg-field">Food name *<input value={form.foodName} maxLength={160} onChange={e=>change('foodName',e.target.value)} placeholder="e.g. Fresh cooked rice" required/></label>
    <label className="reg-field">Food category *<select value={form.foodCategory} onChange={e=>change('foodCategory',e.target.value as FoodCategory)}>{FOOD_CATEGORIES.map(category=><option value={category} key={category}>{categories[category]}</option>)}</select></label>

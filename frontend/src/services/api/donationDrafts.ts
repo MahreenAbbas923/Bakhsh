@@ -9,9 +9,24 @@ export interface FoodDetailsInput{
  foodName:string;foodCategory:FoodCategory;description:string|null;quantity:number;unit:FoodUnit;
  dietaryType:DietaryType;dietaryDetails:string|null;allergens:string[];
 }
+export interface FoodSafetyDetails {
+ preparedAt:string;safeUseBy:string;
+ storageCondition:'REFRIGERATED'|'FROZEN'|'ROOM_TEMPERATURE'|'OTHER';
+ storageDetails:string|null;
+ packagingCondition:'SEALED'|'PROPERLY_PACKED'|'OPEN_CONTAINER'|'OTHER';
+ packagingDetails:string|null;
+ handlingDeclaredAt:string;
+}
+export type FoodSafetyInput=Omit<FoodSafetyDetails,'handlingDeclaredAt'>&{handlingConfirmed:true};
+export interface PickupDetails {
+ pickupLocation:string;city:string;address:string;
+ pickupStartAt:string;pickupEndAt:string;
+ contactPerson:string;contactPhone:string;instructions:string|null;
+}
 export interface DonationDraft extends FoodDetailsInput{
  id:string;status:'DRAFT';createdAt:string;updatedAt:string;
  image:{id:string;filename:string;mimeType:string;sizeBytes:number}|null;
+ foodSafety:FoodSafetyDetails|null;pickup:PickupDetails|null;
 }
 export const createDonationDraft=(data:FoodDetailsInput)=>apiPost<{data:DonationDraft}>('/donations/drafts',data);
 export const updateDonationFoodDetails=(id:string,data:FoodDetailsInput)=>apiPatch<{data:DonationDraft}>(`/donations/${encodeURIComponent(id)}/food-details`,data);
@@ -21,3 +36,6 @@ export const uploadDonationImage=(id:string,file:File)=>{
  return apiUpload<{data:DonationDraft}>(`/donations/${encodeURIComponent(id)}/image`,body);
 };
 export const getDonationImage=(id:string)=>apiDownload(`/donations/${encodeURIComponent(id)}/image`);
+
+export const updateDonationFoodSafety=(id:string,data:FoodSafetyInput)=>apiPatch<{data:DonationDraft}>(`/donations/${encodeURIComponent(id)}/food-safety`,data);
+export const updateDonationPickup=(id:string,data:PickupDetails)=>apiPatch<{data:DonationDraft}>(`/donations/${encodeURIComponent(id)}/pickup`,data);

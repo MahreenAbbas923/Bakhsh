@@ -33,7 +33,7 @@ test('donor can save, reopen and edit a private food-details draft without publi
  await expect(page.getByText(/stored securely: food.png/i)).toBeVisible();
  await page.getByLabel(/quantity/i).fill('15');
  await page.getByRole('button',{name:'Save & continue →'}).click();
- await expect(page.getByRole('heading',{name:'Food details saved'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/food safety declarations/i})).toBeVisible();
  await page.goto('/workspace/donor');
  await expect(page.getByText('Total donations').locator('..')).toContainText('1');
  await page.getByRole('link',{name:'Continue this draft'}).click();

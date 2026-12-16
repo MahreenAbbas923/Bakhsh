@@ -50,3 +50,9 @@ The donor-only read view at `/workspace/donor` calls `GET /api/donors/dashboard`
 ## Phase 5 Step 2 — Donation Food Details wizard
 
 DONOR-only `/donations/new` begins the three-step wizard, with Food Details implemented and later stages marked as upcoming. After saving, the draft is available at `/donations/:id/edit` and from the dashboard's **Continue this draft** action. Food details and allergens persist in the existing Donation model; PNG/JPEG images (max 5 MiB) are stored in gitignored backend `.local/donation-images` and served only through authenticated donor-owner requests. Saved drafts remain DRAFT and are not available to recipients. See [API guidelines](docs/api/API_GUIDELINES.md) and [central architecture](docs/architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md).
+
+## Phase 5 Step 3 — Food Safety, Pickup and Review
+
+The same donor-owned donation wizard now supports Food Details, donor Food Safety declarations and text-based Pickup information. Each step saves to one DRAFT via owner-protected endpoints; the final review **does not publish**. Date/time requests require explicit UTC offsets, are stored as UTC timestamps with submitted offsets preserved, and enforce preparation/deadline/pickup ordering. The donor's declaration is **not safety certification**. No paid map, geocoding or external messaging services are required.
+
+Run the additive migration with `npm run db:migrate` and open `/donations/new` or an existing `/donations/:id/edit` draft. Details: [API guidelines](docs/api/API_GUIDELINES.md), [database design](docs/database/DATABASE_DESIGN.md), and [central architecture](docs/architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md).
