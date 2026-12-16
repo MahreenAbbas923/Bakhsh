@@ -61,7 +61,7 @@ test.describe('Phase 4 real-browser acceptance',()=>{
   await expect(page.getByRole('heading',{name:/welcome to bakhsh/i})).toBeVisible();
   await login(page,emailFor('NGO'));
   await page.goto('/profile/ngo');
-  await expect(page.getByDisplayValue('Browser Food NGO')).toBeVisible();
+  await expect(page.getByLabel('Organization name')).toHaveValue('Browser Food NGO');
   await page.getByLabel('Organization city').fill('Rawalpindi');
   await page.getByRole('button',{name:/save profile/i}).click();
   await expect(page.getByText('Profile updated successfully.')).toBeVisible();
