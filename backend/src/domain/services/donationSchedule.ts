@@ -24,7 +24,8 @@ export function parseDonorDateTime(value:string):{instant:Date;offsetMinutes:num
 }
 export function formatDonorDateTime(date:Date,offsetMinutes:number|null):string{
  const offset=offsetMinutes??0;
- const wall=new Date(date.getTime()+offset*60000).toISOString().slice(0,19);
+ const localIso=new Date(date.getTime()+offset*60000).toISOString();
+ const wall=localIso.slice(20,23)==='000'?localIso.slice(0,19):localIso.slice(0,23);
  const sign=offset<0?'-':'+',n=Math.abs(offset);
  return `${wall}${sign}${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 }
