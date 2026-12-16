@@ -41,7 +41,7 @@ See [Phase 4 acceptance report](docs/setup/PHASE4_ACCEPTANCE_REPORT.md) for actu
 
 ## Feature status
 
-**Implemented:** Phase 4 registration, authentication, role authorization, profiles, verification and private document management. **Not yet implemented:** Donation, Allocation, FoodSafetyPassport, RescueMission, Notification or recipient-matching persistence and APIs. The Phase 5 conceptual distinctions and open decisions are in the central architecture document; creating it did not add business code, tables or routes.
+**Implemented:** Phase 4 registration/authentication/role authorization/profiles/verification; Phase 5 donor dashboard, donation wizard, publication validation, donor donation management, cancellation and donor-declared FoodSafetyPassport. **Not yet implemented:** Allocation, RescueMission, Notification, recipient confirmations/issues or recipient-matching persistence/APIs. These future operations are intentionally not simulated. The Phase 5 conceptual distinctions and open decisions are in the central architecture document; creating it did not add business code, tables or routes.
 
 ## Phase 5 Step 1 — Donor dashboard
 
@@ -66,3 +66,7 @@ The API exposes `GET /api/donations/:id/publication-check` and `POST /api/donati
 ## Phase 5 Step 5 — donation management and traceability
 
 DONOR accounts can use `/donations` for their private donation list, status filters and search, and `/donations/:id/details` for full details, activity, allowed cancellation (DRAFT/AVAILABLE only) and Food Safety Passport. The existing wizard remains the editor for DRAFT records. Cancellation persists actor/time/reason without deleting history. Every newly published donation receives a separate immutable donor-declaration snapshot, created atomically with its publication event. It is **not independent food safety certification**. Recipients, allocations and rescue/confirmation workflows are not implemented; corresponding panels do not display invented data. See the [central architecture](docs/architecture/BAKHSH_ARCHITECTURE_TECH_STACK_AND_STRUCTURE.md) and [API guidelines](docs/api/API_GUIDELINES.md).
+
+## Phase 5 integration and acceptance
+
+The complete donor workflow includes private image uploads, Food Details, Food Safety, Pickup, publication after approved donor verification, donor-only management, cancellation history and a publication-time Food Safety Passport. The passport is donor-provided traceability, **not** food-safety certification. Allocations, recipient acknowledgments, issue reports, delivery and volunteer missions are not available yet. See [Phase 5 acceptance report](docs/setup/PHASE5_ACCEPTANCE_REPORT.md) for test coverage, API/ownership checks and remaining limitations. CI uses a disposable PostgreSQL database and runs `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`, `npm run test:e2e`; no external API services are needed.

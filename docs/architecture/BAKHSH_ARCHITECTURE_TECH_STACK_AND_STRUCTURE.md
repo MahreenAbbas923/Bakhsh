@@ -17,7 +17,7 @@
 - **VOLUNTEER:** Participants responsible for permitted collection and delivery tasks.
 - **ADMIN:** Controlled administrative account for verification review and other explicitly authorized operations.
 
-**Product direction (not yet delivered):** Donation publication, recipient matching, reservation/allocation, collection/delivery, food safety/traceability, and possibly in-app notifications. Phase 5 Step 1 adds only a donor dashboard read endpoint and minimal donation/event persistence; operational donation workflows remain future objectives.
+**Product status:** Phase 5 implements donor dashboards, donor-owned donation drafts, Food Details/Safety/Pickup, controlled publication, cancellation, and donor-declared passport snapshots. Recipient matching, reservation/allocation, collection/delivery, recipient confirmations, and in-app notifications remain future objectives.
 
 **Currently working (Phase 4):** Public registration for DONOR/NGO/VOLUNTEER, organization or individual donor registration, JWT login/logout, current-user lookup, password recovery in development, role and ownership checks, editable profiles, administrator verification decisions, submission history and secure local verification-document access. Administrator creation uses a one-time CLI bootstrap, **not** a public registration role.
 
@@ -111,7 +111,7 @@ Bakhsh/
 │       ├── context/AuthContext.tsx
 │       ├── features/
 │       │   ├── authentication/   # register, login, reset, account, workspace
-│       │   ├── donor/            # Phase 5 Step 1 donor dashboard
+│       │   ├── donor/            # Phase 5 dashboard, wizard and donation management
 │       │   ├── home/             # landing and 404
 │       │   ├── profiles/         # donor, NGO, volunteer, admin profile pages
 │       │   └── verification/     # submission, status and admin review screens
@@ -418,3 +418,11 @@ This step extends the **existing** `Donation` model. It does not create another 
 **Migration:** `20261216230000_donation_management_passport` adds cancellation timestamp/reason to Donation, cancellation reason to DonationEvent, and the separate uniquely-linked immutable FoodSafetyPassport model. It is additive and does not reset or rename existing data. Documentation and endpoints must continue to distinguish the original food listing, allocation, rescue mission and donor-declaration passport.
 
 **Limitation:** The first donor-only Passport view is private. Independent certification, recipient issue reporting, actual pickup/delivery events, and full allocation history remain future work, not a claimed feature.
+
+## 17. Phase 5 integration audit and acceptance
+
+The Phase 5 integration/quality acceptance run and test scope are documented in [PHASE5_ACCEPTANCE_REPORT.md](../setup/PHASE5_ACCEPTANCE_REPORT.md). Tests use a disposable PostgreSQL database in CI; there is no existing-database reset. The acceptance browser flow covers two independent donor accounts, private image access, draft creation, the same donation ID across all three wizard stages, publication only after ADMIN verification, dashboard/activity, management, passport history and cancellation. Backend integration tests cover invalid or incomplete publication, donor ownership, status manipulation, duplicate publishing and event/passport integrity. Frontend and backend tests, TypeScript, ESLint and production builds remain CI gates.
+
+**Lifecycle boundaries confirmed:** The only publication transition currently implemented is `DRAFT → AVAILABLE`; cancellation permits `DRAFT → CANCELLED` and `AVAILABLE → CANCELLED` with a reason and durable event. Other statuses in the existing enum are reserved for future controlled workflows, not user-editable values. Draft-specific endpoints may write only DRAFT records; a published or allocated donation must not be changed through the wizard. `AVAILABLE` with a passed safe-use deadline is **not matchable** even if no background job has moved it to `EXPIRED`. Eligibility is always recalculated from the current donor verification, complete declarations, status and deadlines, never by status alone. `FoodSafetyPassport.snapshot` is a publication-time statement of donor-provided information and is not independent food safety certification.
+
+**Architecture and external services:** No new database, authentication/role system, API client, matching service, paid API, cloud file storage or email provider was added during the audit. The current strict layered presentation/application/domain/infrastructure boundaries remain the reference. Allocation, RescueMission and Notification are not implemented; existing API responses intentionally report their absence rather than inventing recipients or delivery timestamps. Future recipient confirmation must be built on an actual allocation ownership relationship, with nonnegative and unit-consistent quantities and persisted event history, and must not allow donor impersonation.

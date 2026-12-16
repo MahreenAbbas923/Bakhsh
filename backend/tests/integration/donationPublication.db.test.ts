@@ -87,11 +87,23 @@ describe.skipIf(!process.env.DATABASE_URL)('Donation publish & matching eligibil
   })).status).toBe(404);
  });
  it('rejects missing food data, safety declaration and pickup details with no status change',async()=>{
-  for(const change of [{foodCategory:null},{quantity:null},{handlingDeclaredAt:null},{pickupLocation:null},{allergenDisclosure:'UNKNOWN' as const},{preparedAt:future(-3),pickupStartAt:future(-2),pickupEndAt:future(-1)}]){
+  for(const change of [
+   {foodCategory:null},{quantity:null},{unit:null},{dietaryType:null},
+   {preparedAt:null},{safeUseBy:null},{storageCondition:null},{packagingCondition:null},{handlingDeclaredAt:null},
+   {pickupLocation:null},{pickupCity:null},{pickupAddress:null},{pickupStartAt:null},{pickupEndAt:null},
+   {pickupContactPerson:null},{pickupContactPhone:null},{allergenDisclosure:'UNKNOWN' as const},
+   {preparedAt:future(-3),pickupStartAt:future(-2),pickupEndAt:future(-1)},
+  ]){
    const d=await create(donor,change as Prisma.DonationUncheckedCreateInput);
+   const eligibility=await get(donor,d.id);
+   expect(eligibility.status).toBe(200);
+   expect(eligibility.body.data.readyToPublish).toBe(false);
+   expect(eligibility.body.data.matchingEligible).toBe(false);
    const res=await post(donor,d.id);
    expect(res.status).toBe(409);
    expect((await prisma.donation.findUniqueOrThrow({where:{id:d.id}})).status).toBe('DRAFT');
+   expect(await prisma.foodSafetyPassport.count({where:{donationId:d.id}})).toBe(0);
+   expect(await prisma.donationEvent.count({where:{donationId:d.id,type:'PUBLISHED'}})).toBe(0);
    expect(await publicationRepository.isMatchingEligible(d.id,new Date())).toBe(false);
   }
  });
